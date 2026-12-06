@@ -1,21 +1,12 @@
 import { z } from "zod";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { PAYMENT_METHODS, periodSchema, rupiahSchema } from "@kosttertib/shared";
 import { permit, router } from "./trpc";
 import { contracts, invoices, payments, rooms, tenants } from "../db/schema";
-import type { Db } from "../db/client";
 import { audit } from "../audit";
-import { generateMonthlyInvoices } from "../services/invoicing";
+import { confirmedSum, generateMonthlyInvoices, settle } from "../services/invoicing";
 import { assertOwnFile } from "../services/files";
 import { badRequest, conflict, notFound, tenantIdOf } from "./helpers";
-
-async function confirmedSum(db: Pick<Db, "select">, invoiceId: string): Promise<number> {
-  const [r] = await db
-    .select({ s: sql<number>`coalesce(sum(${payments.amount}), 0)::int` })
-    .from(payments)
-    .where(and(eq(payments.invoiceId, invoiceId), eq(payments.status, "confirmed")));
-  return r?.s ?? 0;
-}
 
 export const invoicesRouter = router({
   list: permit("invoice.list")
@@ -201,15 +192,3 @@ export const paymentsRouter = router({
       });
     }),
 });
-
-/** Menandai tagihan lunas bila pembayaran terkonfirmasi sudah menutup total. */
-async function settle(tx: Pick<Db, "select" | "update">, invoiceId: string) {
-  const [inv] = await tx.select().from(invoices).where(eq(invoices.id, invoiceId)).limit(1);
-  if (!inv) return;
-  if ((await confirmedSum(tx, invoiceId)) >= inv.total) {
-    await tx
-      .update(invoices)
-      .set({ status: "paid", paidAt: new Date() })
-      .where(and(eq(invoices.id, invoiceId), inArray(invoices.status, ["unpaid"])));
-  }
-}

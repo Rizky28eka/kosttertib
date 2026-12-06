@@ -30,6 +30,18 @@ const CALLS: Record<Action, (c: Caller, w: W) => Promise<unknown>> = {
   "announcement.manage": (c) => c.announcements.create({ title: "Info", body: "Isi" }),
   "staff.manage": (c) => c.staff.list(),
   "audit.read": (c) => c.audit.list(),
+  "settings.manage": (c) => c.settings.get(),
+  "adjustment.request": (c) =>
+    c.adjustments.request({
+      invoiceId: randomUUID(),
+      kind: "discount",
+      amount: 1000,
+      reason: "alasan uji",
+    }),
+  "adjustment.review": (c) => c.adjustments.review({ id: randomUUID(), decision: "approve" }),
+  "meter.manage": (c) => c.meters.list(),
+  "expense.manage": (c) => c.expenses.list(),
+  "report.read": (c) => c.reports.profitByRoom({ period: "2026-03" }),
 };
 
 const codeOf = (p: Promise<unknown>) =>

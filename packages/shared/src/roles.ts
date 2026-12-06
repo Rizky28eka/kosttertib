@@ -33,6 +33,12 @@ export const ACTIONS = [
   "announcement.manage",
   "staff.manage",
   "audit.read",
+  "settings.manage",
+  "adjustment.request",
+  "adjustment.review",
+  "meter.manage",
+  "expense.manage",
+  "report.read",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -172,6 +178,49 @@ export const PERMISSIONS: Record<Action, Record<Role, Scope>> = {
     prospect: "deny",
   },
   "audit.read": {
+    owner: "all",
+    manager: "deny",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "deny",
+  },
+  // Pengaju keringanan (pengelola) berbeda dari penyetuju (pemilik): tidak ada persetujuan diri sendiri.
+  "settings.manage": {
+    owner: "all",
+    manager: "deny",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "deny",
+  },
+  "adjustment.request": {
+    owner: "deny",
+    manager: "all",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "deny",
+  },
+  "adjustment.review": {
+    owner: "all",
+    manager: "deny",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "deny",
+  },
+  "meter.manage": {
+    owner: "all",
+    manager: "all",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "deny",
+  },
+  "expense.manage": {
+    owner: "all",
+    manager: "all",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "deny",
+  },
+  "report.read": {
     owner: "all",
     manager: "deny",
     technician: "deny",

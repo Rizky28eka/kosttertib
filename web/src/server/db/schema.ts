@@ -23,7 +23,7 @@ export const contractStatusEnum = pgEnum("contract_status", ["active", "ended"])
 export const depositStatusEnum = pgEnum("deposit_status", ["held", "returned", "forfeited"]);
 export const invoiceStatusEnum = pgEnum("invoice_status", ["unpaid", "paid", "cancelled"]);
 export const paymentStatusEnum = pgEnum("payment_status", ["pending", "confirmed", "rejected"]);
-export const paymentMethodEnum = pgEnum("payment_method", ["transfer", "cash"]);
+export const paymentMethodEnum = pgEnum("payment_method", ["transfer", "cash", "online"]);
 export const ticketStatusEnum = pgEnum("ticket_status", ["open", "in_progress", "done"]);
 export const ticketCategoryEnum = pgEnum("ticket_category", [
   "water",
@@ -43,6 +43,12 @@ export const organizations = pgTable("organizations", {
   name: varchar("name", { length: 120 }).notNull(),
   /** Kode kos untuk pendaftaran calon penghuni. */
   slug: varchar("slug", { length: 60 }).notNull().unique(),
+  /** Denda keterlambatan per hari (rupiah) dan batas maksimumnya; 0 = tanpa denda. */
+  lateFeePerDay: integer("late_fee_per_day").notNull().default(0),
+  lateFeeCap: integer("late_fee_cap").notNull().default(0),
+  /** Tarif per kWh dan per m3 untuk tagihan berbasis meter; 0 = pakai nominal tetap kontrak. */
+  electricityRate: integer("electricity_rate").notNull().default(0),
+  waterRate: integer("water_rate").notNull().default(0),
   createdAt: createdAt(),
 });
 
@@ -218,6 +224,8 @@ export const invoices = pgTable(
     electricity: integer("electricity").notNull().default(0),
     water: integer("water").notNull().default(0),
     internet: integer("internet").notNull().default(0),
+    lateFee: integer("late_fee").notNull().default(0),
+    discount: integer("discount").notNull().default(0),
     total: integer("total").notNull(),
     status: invoiceStatusEnum("status").notNull().default("unpaid"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
@@ -266,9 +274,8 @@ export const payments = pgTable(
     /** Nominal sama dengan sisa tagihan saat diajukan (pencocokan otomatis). */
     autoMatched: boolean("auto_matched").notNull().default(false),
     note: text("note").notNull().default(""),
-    submittedBy: uuid("submitted_by")
-      .notNull()
-      .references(() => users.id),
+    /** Kosong untuk pembayaran dari penyedia pembayaran (webhook). */
+    submittedBy: uuid("submitted_by").references(() => users.id),
     reviewedBy: uuid("reviewed_by").references(() => users.id),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     createdAt: createdAt(),
@@ -337,4 +344,122 @@ export const auditLogs = pgTable(
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("audit_org_at_idx").on(t.orgId, t.at)],
+);
+
+export const adjustmentKindEnum = pgEnum("adjustment_kind", ["waive_late_fee", "discount"]);
+export const adjustmentStatusEnum = pgEnum("adjustment_status", [
+  "pending",
+  "approved",
+  "rejected",
+]);
+
+/** Keringanan atas tagihan; berlaku hanya setelah disetujui orang lain (pemilik). */
+export const adjustments = pgTable(
+  "adjustments",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    invoiceId: uuid("invoice_id")
+      .notNull()
+      .references(() => invoices.id),
+    kind: adjustmentKindEnum("kind").notNull(),
+    amount: integer("amount").notNull(),
+    reason: text("reason").notNull(),
+    status: adjustmentStatusEnum("status").notNull().default("pending"),
+    requestedBy: uuid("requested_by")
+      .notNull()
+      .references(() => users.id),
+    decidedBy: uuid("decided_by").references(() => users.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("adjustments_invoice_idx").on(t.invoiceId),
+    check("adjustments_amount_pos", sql`${t.amount} > 0`),
+  ],
+);
+
+export const meterKindEnum = pgEnum("meter_kind", ["electricity", "water"]);
+
+export const meterReadings = pgTable(
+  "meter_readings",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id),
+    kind: meterKindEnum("kind").notNull(),
+    period: char("period", { length: 7 }).notNull(),
+    /** Angka meter kumulatif (kWh atau m3). */
+    reading: integer("reading").notNull(),
+    recordedBy: uuid("recorded_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("meter_room_kind_period_uq").on(t.roomId, t.kind, t.period),
+    check("meter_reading_nonneg", sql`${t.reading} >= 0`),
+  ],
+);
+
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => properties.id),
+    /** Kosong = biaya bersama properti, dibagi rata ke semua kamar. */
+    roomId: uuid("room_id").references(() => rooms.id),
+    category: varchar("category", { length: 60 }).notNull(),
+    amount: integer("amount").notNull(),
+    spentOn: date("spent_on", { mode: "string" }).notNull(),
+    note: text("note").notNull().default(""),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("expenses_org_date_idx").on(t.orgId, t.spentOn),
+    check("expenses_amount_pos", sql`${t.amount} > 0`),
+  ],
+);
+
+/** Kejadian webhook yang sudah diproses; kunci unik membuat pemrosesan idempoten. */
+export const webhookEvents = pgTable(
+  "webhook_events",
+  {
+    id: id(),
+    provider: varchar("provider", { length: 30 }).notNull(),
+    eventKey: varchar("event_key", { length: 200 }).notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("webhook_events_uq").on(t.provider, t.eventKey)],
+);
+
+/** Catatan notifikasi keluar; unik per (jenis, kunci) agar pengingat tidak terkirim ganda. */
+export const notificationLog = pgTable(
+  "notification_log",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    channel: varchar("channel", { length: 20 }).notNull(),
+    dedupeKey: varchar("dedupe_key", { length: 200 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull(),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("notification_dedupe_uq").on(t.channel, t.dedupeKey)],
 );

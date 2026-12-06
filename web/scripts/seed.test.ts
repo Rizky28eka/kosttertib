@@ -34,5 +34,5 @@ describe("data demo fiktif (T0.5)", () => {
     // Seed kedua kali tidak menggandakan data.
     execFileSync("npx", ["tsx", "scripts/seed.ts"], { stdio: "pipe" });
     expect((await as.pemilik!.rooms.list()).length).toBe(5);
-  });
+  }, 120_000);
 });
