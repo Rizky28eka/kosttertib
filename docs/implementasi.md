@@ -287,7 +287,7 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 ## Fase 7: rilis
 
 - [ ] **T7.1 Penyebaran**
-  - Hasil: Penyebaran otomatis ke lingkungan staging lalu produksi. Bila memakai VPS pribadi, ikuti pola `api.<aplikasi>.hellobolo.id`, `/opt/apps`, satu port per API.
+  - Hasil: Penyebaran otomatis ke lingkungan staging lalu produksi. Detail server dan alamat internal disimpan di luar repositori publik.
   - Selesai bila: Push ke cabang utama yang lolos CI menyebarkan ke staging; produksi lewat persetujuan.
 - [ ] **T7.2 Distribusi mobile**
   - Hasil: Jalur uji internal (TestFlight dan jalur uji Play Console) dan catatan rilis.
