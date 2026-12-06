@@ -7,6 +7,19 @@ const schema = z.object({
   AUTH_SECRET: z
     .string({ error: "AUTH_SECRET wajib diisi (openssl rand -hex 32)" })
     .min(32, "AUTH_SECRET wajib diisi, minimal 32 karakter (openssl rand -hex 32)"),
+  // Integrasi: mati secara bawaan (kill switch). Kunci hanya dari lingkungan, tidak pernah di repositori.
+  WHATSAPP_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  WHATSAPP_TOKEN: z.string().optional(),
+  WHATSAPP_PHONE_ID: z.string().optional(),
+  MIDTRANS_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  MIDTRANS_SERVER_KEY: z.string().optional(),
+  MIDTRANS_BASE_URL: z.string().default("https://api.sandbox.midtrans.com"),
   UPLOAD_DIR: z.string().default("uploads"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });

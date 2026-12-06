@@ -1,8 +1,22 @@
 import { PgBoss } from "pg-boss";
 import type { Db } from "./db/client";
-import { currentPeriod, generateMonthlyInvoices } from "./services/invoicing";
+import { applyLateFees, currentPeriod, generateMonthlyInvoices } from "./services/invoicing";
+import { sendOverdueReminders } from "./services/reminders";
+import { getWhatsApp, type WhatsAppPort } from "./integrations/whatsapp";
 
 export const MONTHLY_INVOICE_QUEUE = "generate-monthly-invoices";
+export const DAILY_QUEUE = "daily-overdue";
+
+const todayJakarta = (now: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);
+
+/** Harian: hitung denda lalu kirim pengingat (bila WhatsApp aktif). Idempoten. */
+export async function runDailyJob(db: Db, now = new Date(), wa: WhatsAppPort = getWhatsApp()) {
+  const today = todayJakarta(now);
+  const fees = await applyLateFees(db, today);
+  const reminders = await sendOverdueReminders(db, wa, today);
+  return { today, fees, reminders };
+}
 
 /**
  * Isi pekerjaan bulanan. Idempoten: dijalankan dua kali (retry, pemulihan, dua worker)
@@ -19,6 +33,14 @@ export async function startWorker(connectionString: string, db: Db) {
   await boss.start();
   await boss.createQueue(MONTHLY_INVOICE_QUEUE);
   await boss.schedule(MONTHLY_INVOICE_QUEUE, "0 1 1 * *", {}, { tz: "Asia/Jakarta" });
+  await boss.createQueue(DAILY_QUEUE);
+  await boss.schedule(DAILY_QUEUE, "0 9 * * *", {}, { tz: "Asia/Jakarta" });
+  await boss.work(DAILY_QUEUE, async () => {
+    const r = await runDailyJob(db);
+    console.log(
+      `[job] harian ${r.today}: denda diperbarui ${r.fees.updated}, pengingat terkirim ${r.reminders.sent}`,
+    );
+  });
   await boss.work<{ period?: string }>(MONTHLY_INVOICE_QUEUE, async (jobs) => {
     for (const job of jobs) {
       const r = await runMonthlyInvoiceJob(db, job.data);

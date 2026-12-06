@@ -1,0 +1,170 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { eq } from "drizzle-orm";
+import type { Db } from "../db/client";
+import { invoices, payments, webhookEvents } from "../db/schema";
+import { audit } from "../audit";
+import { confirmedSum, settle } from "../services/invoicing";
+import { env } from "../env";
+import { fetchWithRetry, type FetchFn, type RetryOptions } from "./http";
+
+export type MidtransNotification = {
+  order_id: string;
+  status_code: string;
+  gross_amount: string;
+  signature_key: string;
+  transaction_status: string;
+  transaction_id?: string;
+  fraud_status?: string;
+};
+
+/** signature_key = SHA512(order_id + status_code + gross_amount + server_key). */
+export function verifySignature(n: MidtransNotification, serverKey: string): boolean {
+  const expected = createHash("sha512")
+    .update(n.order_id + n.status_code + n.gross_amount + serverKey)
+    .digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(String(n.signature_key ?? ""));
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function signNotification(
+  n: Omit<MidtransNotification, "signature_key">,
+  serverKey: string,
+): MidtransNotification {
+  const signature_key = createHash("sha512")
+    .update(n.order_id + n.status_code + n.gross_amount + serverKey)
+    .digest("hex");
+  return { ...n, signature_key };
+}
+
+export type WebhookOutcome =
+  | { ok: true; result: "paid" | "ignored" | "duplicate" | "disabled" }
+  | { ok: false; status: 400 | 401 | 404 | 409; error: string };
+
+/**
+ * Memproses notifikasi Midtrans. Urutan aman: saklar, tanda tangan, kunci idempoten, lalu efek.
+ * order_id = id tagihan. Nominal harus sama persis dengan sisa tagihan.
+ */
+export async function handleMidtransNotification(
+  db: Db,
+  n: MidtransNotification,
+  cfg: { enabled: boolean; serverKey?: string },
+): Promise<WebhookOutcome> {
+  if (!cfg.enabled || !cfg.serverKey) return { ok: true, result: "disabled" };
+  if (!n || typeof n.order_id !== "string" || !verifySignature(n, cfg.serverKey)) {
+    return { ok: false, status: 401, error: "Tanda tangan tidak valid" };
+  }
+  const settled =
+    n.transaction_status === "settlement" ||
+    (n.transaction_status === "capture" && n.fraud_status !== "challenge");
+  if (!settled) return { ok: true, result: "ignored" };
+
+  const eventKey = `${n.order_id}:${n.transaction_id ?? n.transaction_status}`;
+  return db.transaction(async (tx) => {
+    const ins = await tx
+      .insert(webhookEvents)
+      .values({ provider: "midtrans", eventKey })
+      .onConflictDoNothing()
+      .returning({ id: webhookEvents.id });
+    if (ins.length === 0) return { ok: true, result: "duplicate" } as const;
+
+    const [inv] = await tx.select().from(invoices).where(eq(invoices.id, n.order_id)).for("update");
+    if (!inv) return { ok: false, status: 404, error: "Tagihan tidak ditemukan" } as const;
+    const amount = Math.round(Number(n.gross_amount));
+    const remaining = inv.total - (await confirmedSum(tx, inv.id));
+    if (inv.status !== "unpaid" || amount !== remaining) {
+      // Tidak diproses otomatis: butuh tinjauan manusia. Kunci idempoten tetap dicatat.
+      return { ok: false, status: 409, error: "Nominal atau status tagihan tidak cocok" } as const;
+    }
+    const [p] = await tx
+      .insert(payments)
+      .values({
+        orgId: inv.orgId,
+        invoiceId: inv.id,
+        amount,
+        method: "online",
+        status: "confirmed",
+        autoMatched: true,
+        note: `Midtrans ${n.transaction_id ?? ""}`.trim(),
+        reviewedAt: new Date(),
+      })
+      .returning();
+    await settle(tx, inv.id);
+    await audit(tx, {
+      orgId: inv.orgId,
+      actorId: null,
+      action: "payment.online_confirmed",
+      entity: "payment",
+      entityId: p!.id,
+      after: p,
+    });
+    return { ok: true, result: "paid" } as const;
+  });
+}
+
+export type ChargeResult = { qrString: string; transactionId: string };
+
+export interface PaymentGatewayPort {
+  createQris(input: { orderId: string; amount: number }): Promise<ChargeResult>;
+}
+
+export const disabledGateway: PaymentGatewayPort = {
+  createQris: async () => {
+    throw new Error("Pembayaran online dimatikan");
+  },
+};
+
+export function createFakeGateway() {
+  const calls: { orderId: string; amount: number }[] = [];
+  const port: PaymentGatewayPort & { calls: typeof calls } = {
+    calls,
+    async createQris(i) {
+      calls.push(i);
+      return { qrString: `FAKE-QR-${i.orderId}`, transactionId: `fake-${calls.length}` };
+    },
+  };
+  return port;
+}
+
+/** Adaptor Midtrans Core API (sandbox). Belum pernah dicoba ke layanan nyata. */
+export function createMidtransGateway(
+  cfg: { serverKey: string; baseUrl: string; fetchFn?: FetchFn } & RetryOptions,
+): PaymentGatewayPort {
+  return {
+    async createQris({ orderId, amount }) {
+      const res = await fetchWithRetry(
+        cfg.fetchFn ?? fetch,
+        `${cfg.baseUrl}/v2/charge`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Basic ${Buffer.from(`${cfg.serverKey}:`).toString("base64")}`,
+            "content-type": "application/json",
+            accept: "application/json",
+          },
+          body: JSON.stringify({
+            payment_type: "qris",
+            transaction_details: { order_id: orderId, gross_amount: amount },
+          }),
+        },
+        cfg,
+      );
+      if (!res.ok) throw new Error(`Midtrans menolak (HTTP ${res.status})`);
+      const b = (await res.json()) as {
+        actions?: { name: string; url: string }[];
+        qr_string?: string;
+        transaction_id: string;
+      };
+      return {
+        qrString: b.qr_string ?? b.actions?.[0]?.url ?? "",
+        transactionId: b.transaction_id,
+      };
+    },
+  };
+}
+
+export function getGateway(): PaymentGatewayPort {
+  const e = env();
+  if (!e.MIDTRANS_ENABLED || !e.MIDTRANS_SERVER_KEY) return disabledGateway;
+  return createMidtransGateway({ serverKey: e.MIDTRANS_SERVER_KEY, baseUrl: e.MIDTRANS_BASE_URL });
+}
