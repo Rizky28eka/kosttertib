@@ -32,9 +32,25 @@ Standar alur dari splash sampai masuk untuk **KostTertib**. Alurnya sama di semu
 | Slide 1 | Tagihan kamar tanpa repot |
 | Slide 2 | Ajukan keluhan dengan foto |
 | Slide 3 | Pengumuman langsung dari pengelola |
+| Masuk sosial | Google dan Apple untuk penghuni; pengelola email + kata sandi. |
 | Metode masuk | Penghuni masuk lewat tautan undangan atau kode kamar; pengelola dengan email + kata sandi. |
 
 Ilustrasi: satu set grafis vektor sederhana (SVG atau Lottie ringan) bertema aplikasi, dibuat sendiri; satu ilustrasi per slide, ditambah satu untuk layar masuk.
+
+## Masuk sosial (Google dan Apple)
+
+Dipakai hanya bila tabel identitas menyatakannya. Aturan bersama:
+
+- **Kebijakan KostTertib:** Google dan Apple untuk penghuni; pengelola email + kata sandi.
+- Aplikasi iOS yang menawarkan masuk lewat Google wajib juga menawarkan **Masuk dengan Apple** (aturan App Store). Tombol berukuran dan berbentuk sama, urutan: Apple, Google, lalu pemisah "atau" dan email.
+- **Server yang memutuskan.** Klien hanya mengirim ID token; server memverifikasi tanda tangan, penerbit (`iss`), audiens (`aud` = ID klien milik kita), kedaluwarsa, dan `nonce`. Token klien tidak pernah dipercaya begitu saja.
+- **Menautkan akun:** hanya ke akun yang sudah ada bila email terverifikasi dan sama; bila belum ada, buat akun baru dengan peran terendah (pasien, penghuni, pembeli, dan semacamnya). Peran staf dan admin **tidak pernah** dibuat lewat masuk sosial; hanya lewat undangan.
+- Minta cakupan seminimal mungkin: email dan nama. Tidak ada akses ke kontak, kalender, atau berkas.
+- Apple bisa menyembunyikan email (relay): jangan menganggap email selalu terbaca; simpan pengenal tetap dari penyedia (`sub`) sebagai kunci tautan.
+- Pengguna dapat melepas tautan di Pengaturan, tetapi tidak boleh melepas metode masuk terakhir. Hapus akun juga menghapus tautannya (hak data, UU PDP).
+- **Konfigurasi:** ID klien (bukan rahasia) di berkas konfigurasi; kunci dan rahasia server hanya di lingkungan, tidak di repo. Ada saklar mati (kill switch) per penyedia, dan adapter tiruan (fake) dipakai di tes dan CI sehingga tidak perlu kredensial nyata.
+- Galat penyedia (dibatalkan, jaringan, token tidak sah) ditampilkan jelas dan tidak membuat sesi setengah jadi.
+- Tes: verifikasi token (valid, kedaluwarsa, audiens salah, nonce salah), tautan akun (email cocok, email belum terverifikasi, akun baru), peran staf tidak bisa dibuat lewat masuk sosial.
 
 ## Aturan teknis
 
