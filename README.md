@@ -149,7 +149,22 @@ flowchart LR
 
 ## Getting started
 
-Nothing is runnable yet. Setup commands will be added here when milestone 1 in the [roadmap](docs/roadmap.md) is done.
+Requires Node 22+, pnpm and a local PostgreSQL (no Docker). Tested with PostgreSQL 16 locally; CI uses 17.
+
+```bash
+createdb kosttertib_dev && createdb kosttertib_test
+cp .env.example .env            # fill DATABASE_URL and AUTH_SECRET (openssl rand -hex 32)
+pnpm install
+pnpm --filter @kosttertib/web db:migrate
+pnpm --filter @kosttertib/web db:seed   # fictional demo data
+pnpm dev                                # web + API on http://localhost:3000
+pnpm --filter @kosttertib/web worker    # scheduled monthly invoices (pg-boss)
+pnpm check && pnpm test && pnpm build   # lint/format/types, tests, web build
+```
+
+Demo accounts after seeding (password: `SEED_PASSWORD`, default `demo12345`; local demo data only): `pemilik@`, `pengelola@`, `teknisi@`, `penghuni1@`, `penghuni2@`, `calon@demo.kosttertib.test`.
+
+Mobile: `cd mobile && EXPO_PUBLIC_API_URL=http://<your-LAN-IP>:3000 npx expo start`.
 
 ## Configuration
 
@@ -168,7 +183,24 @@ The plan has milestones; each ends with something that can be used and tested. S
 
 ## Status
 
-**Design only.** This repository holds the problem statement, scope, architecture and folder layout. No application code has been written yet, so nothing here is runnable. Implementation follows the [roadmap](docs/roadmap.md).
+**MVP core implemented (phases 0-2 of [docs/implementasi.md](docs/implementasi.md)), partly verified.** Details of what is and is not proven:
+
+Proven by repeatable tests (`pnpm test`: shared 5, web 179, mobile 8; `pnpm check`, `pnpm build` and mobile `npx tsc --noEmit` pass locally):
+
+- Config validation, schema and migrations (up, full down, up again), append-only audit log enforced by DB triggers.
+- Auth: login, refresh-token rotation, expiry, lockout after 5 failed attempts, password change and reset.
+- RBAC: every cell of the permission matrix (20 actions x 5 roles) is one test; tenants only see their own data, technicians only assigned tickets, prospects only vacant rooms, organisations are isolated.
+- Rooms, tenants, contracts and deposit, monthly invoices (created exactly once per room per month even when the job runs twice or concurrently), manual payments with proof and confirmation, tickets, announcements.
+- Mobile session logic (restore after reopening, token rotation, logout) and theme logic.
+
+Not done or not verified:
+
+- Web UI pages exist but are not covered by browser (Playwright) tests; only the HTTP/API layer is tested. UI was smoke-tested only by starting the server (login page renders, protected routes redirect).
+- Mobile screens (invoices, create ticket with photo) compile, type-check and bundle with Metro (`expo export`), but were **not run** on a simulator or device and have no component tests. QRIS payment, offline mode and push notifications are not implemented.
+- No OpenAPI contract (T1.5): clients share types from the tRPC router instead (open question in the plan).
+- CI workflow is written; see the plan for whether a run was observed.
+- No real Midtrans, WhatsApp, email, object storage or AI integration; uploads go to local disk. Payment "auto matching" only flags amount-equals-balance; a manager still confirms.
+- Monthly job schedule is registered in pg-boss but was not observed firing on the 1st of a month.
 
 ## Repository structure
 

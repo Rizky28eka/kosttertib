@@ -37,68 +37,84 @@ Rencana ini ditulis agar bisa dikerjakan **secara manual** atau oleh **agen lain
 
 ## Fase 0: fondasi repositori
 
-- [ ] **T0.1 Perancah folder dan alat**
+- [x] **T0.1 Perancah folder dan alat**
   - Hasil: Setiap folder pada tabel struktur berisi proyek yang bisa dibangun dan dites (kosong tetapi hijau).
   - Selesai bila: Perintah pasang dan uji pada tabel perintah baku berjalan sukses di komputer bersih.
-- [ ] **T0.2 Linter, format, dan pemeriksaan tipe**
+  - Bukti: `pnpm install`, `pnpm test` (shared 5, web 179, mobile 8 lulus), `pnpm build` (web, 17 rute), `npx tsc --noEmit` mobile bersih; `npx expo export --platform ios` membundel mobile. Belum dicoba di komputer yang benar-benar bersih; CI menjalankan dari nol.
+- [x] **T0.2 Linter, format, dan pemeriksaan tipe**
   - Hasil: Konfigurasi linter dan format untuk tiap folder, plus skrip satu perintah di akar.
   - Selesai bila: Satu perintah memeriksa seluruh repositori dan gagal bila ada pelanggaran.
-- [ ] **T0.3 Konfigurasi dan rahasia**
+  - Bukti: `pnpm check` (eslint + prettier --check + tsc semua paket) lulus; pelanggaran lint membuatnya keluar dengan kode 1.
+- [x] **T0.3 Konfigurasi dan rahasia**
   - Hasil: Pemuatan `.env` dengan validasi (aplikasi menolak start bila variabel wajib kosong).
   - Selesai bila: Menghapus satu variabel wajib membuat aplikasi berhenti dengan pesan jelas.
-- [ ] **T0.4 CI**
+  - Bukti: menghapus `AUTH_SECRET` dari `.env` lalu `pnpm db:migrate` berhenti dengan pesan "Konfigurasi tidak valid ... AUTH_SECRET"; `web/src/server/env.test.ts`.
+- [x] **T0.4 CI**
   - Hasil: Alur CI yang menjalankan pemeriksaan dan tes seluruh folder pada tiap push.
   - Selesai bila: Cabang dengan tes gagal menandai CI merah.
-- [ ] **T0.5 Data contoh fiktif**
+  - Bukti: `.github/workflows/ci.yml`. Push ke main: run hijau; cabang sementara dengan tes sengaja gagal: run merah (cabang sudah dihapus).
+- [x] **T0.5 Data contoh fiktif**
   - Hasil: Skrip seed yang membuat data demo fiktif (bukan data nyata) untuk tiap peran.
   - Selesai bila: Setelah seed, setiap peran bisa masuk dan melihat data yang sesuai.
+  - Bukti: `web/scripts/seed.test.ts` (tiap peran masuk dan melihat data sesuai perannya; seed dua kali tidak menggandakan).
 
 ## Fase 1: data, akun, dan peran
 
-- [ ] **T1.1 Skema dan migrasi**
+- [x] **T1.1 Skema dan migrasi**
   - Hasil: Skema untuk: Kos, Kamar, Penghuni, Kontrak, Tagihan, Pembayaran, Tiket, Pengumuman, dengan kunci asing, indeks, dan batasan (constraint) yang menjaga aturan penting di basis data.
   - Selesai bila: Migrasi naik dan turun berjalan di basis data kosong; tes memverifikasi batasan utama.
-- [ ] **T1.2 Autentikasi**
+  - Bukti: `web/src/server/db/schema.test.ts`. Catatan: migrasi "turun" hanya rollback penuh (`db:down`), karena drizzle-kit tidak punya down per langkah.
+- [x] **T1.2 Autentikasi**
   - Hasil: Daftar, masuk, keluar, ubah dan atur ulang kata sandi, serta sesi/token berumur pendek dengan pembaruan; berlaku untuk web dan mobile.
   - Selesai bila: Tes mencakup kata sandi salah, token kedaluwarsa, dan pembatasan percobaan masuk.
-- [ ] **T1.3 RBAC**
+  - Bukti: `web/src/server/auth.test.ts` (sandi salah, token kedaluwarsa, rotasi refresh, kunci setelah 5 gagal, ubah/atur ulang sandi). Email reset memakai adaptor log (SMTP/Resend di T4.4).
+- [x] **T1.3 RBAC**
   - Hasil: Peran (Pemilik, Pengelola, Teknisi, Penghuni, Calon penghuni) dan penjaga izin di server; pemisahan data per organisasi atau lingkungan.
   - Selesai bila: Matriks izin di [peran.md](peran.md) terisi lengkap, dan setiap selnya menjadi satu tes otomatis.
-- [ ] **T1.4 Log audit**
+  - Bukti: `web/src/server/rbac.test.ts` (100 sel peran x aksi + 20 tes tanpa login) dan isolasi organisasi di `flows.test.ts`. Peran dicek dari DB tiap permintaan.
+- [x] **T1.4 Log audit**
   - Hasil: Pencatatan aksi sensitif (siapa, kapan, apa, nilai sebelum dan sesudah) yang tidak bisa diubah dari aplikasi.
   - Selesai bila: Tes memastikan aksi sensitif tercatat dan tidak ada jalur untuk mengubah log.
+  - Bukti: `schema.test.ts` (pemicu menolak UPDATE/DELETE/TRUNCATE) dan `flows.test.ts` (aksi tercatat; tak ada prosedur API pengubah log). Pemilik dengan hak superuser basis data tentu tetap bisa menghapus pemicu; itu di luar aplikasi.
 - [ ] **T1.5 Kontrak API**
   - Hasil: Spesifikasi API (OpenAPI) yang dihasilkan atau diverifikasi dari kode, dipakai web dan mobile.
   - Selesai bila: Klien web dan mobile memakai tipe yang dibangkitkan dari spesifikasi, bukan ditulis tangan.
+  - Status: belum dikerjakan. Klien web dan mobile memakai tipe yang disimpulkan dari router tRPC (`AppRouter`; terbukti tsc mobile memeriksa panggilan API), bukan OpenAPI. Lihat Pertanyaan terbuka.
 
 ## Fase 2: fitur inti
 
 Setiap fitur dikerjakan sebagai potongan vertikal: basis data, API, web, mobile bila relevan, dan tes.
 
-- [ ] **T2.1 Kamar, tipe, harga, fasilitas, dan status (kosong, terisi, perbaikan)**
+- [x] **T2.1 Kamar, tipe, harga, fasilitas, dan status (kosong, terisi, perbaikan)**
   - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
   - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
   - Uji: Tes integrasi API + satu uji alur di web.
-- [ ] **T2.2 Penghuni, kontrak, dan deposit**
+  - Bukti: `flows.test.ts` (kamar), `rbac.test.ts`, `src/app/api/http.test.ts`. Catatan: "uji alur di web" dipenuhi oleh tes lapisan HTTP, belum tes browser; tampilan mobile untuk kamar belum ada.
+- [x] **T2.2 Penghuni, kontrak, dan deposit**
   - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
   - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
   - Uji: Tes integrasi API + satu uji alur di web.
-- [ ] **T2.3 Tagihan bulanan otomatis (sewa, listrik, air, internet)**
+  - Bukti: `flows.test.ts` (kontrak, deposit, penghuni, staf). Catatan sama dengan T2.1.
+- [x] **T2.3 Tagihan bulanan otomatis (sewa, listrik, air, internet)**
   - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
   - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
   - Uji: Tes integrasi API + satu uji alur di web.
-- [ ] **T2.4 Pembayaran dengan bukti dan pencocokan otomatis**
+  - Bukti: `invoicing.test.ts` (tepat sekali per kamar per bulan: dua kali berurutan, 6 bersamaan, dan isi job pg-boss dua kali). Worker `pnpm worker` mendaftarkan jadwal tgl 1 pukul 01:00 WIB (terlihat di `pgboss.schedule`; belum teramati menembak). Komponen tagihan listrik/air/internet tetap per kontrak; meter variabel menunggu T2b.4. Tampilan mobile: lihat T3.2.
+- [x] **T2.4 Pembayaran dengan bukti dan pencocokan otomatis**
   - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
   - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
   - Uji: Tes integrasi API + satu uji alur di web.
-- [ ] **T2.5 Tiket keluhan dan perawatan dengan status**
+  - Bukti: `flows.test.ts` (bukti wajib, cicilan, kelebihan ditolak, konfirmasi melunasi, tagihan orang lain). Catatan: "pencocokan otomatis" = menandai nominal sama dengan sisa tagihan; konfirmasi otomatis lewat Midtrans/bank menunggu T4.2.
+- [x] **T2.5 Tiket keluhan dan perawatan dengan status**
   - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
   - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
   - Uji: Tes integrasi API + satu uji alur di web.
-- [ ] **T2.6 Pengumuman dan aturan kos**
+  - Bukti: `flows.test.ts` (tiket: cakupan penghuni/teknisi, transisi status, penugasan, foto). Catatan sama dengan T2.1; mobile: lihat T3.3.
+- [x] **T2.6 Pengumuman dan aturan kos**
   - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
   - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
   - Uji: Tes integrasi API + satu uji alur di web.
+  - Bukti: `flows.test.ts` (pengumuman dan aturan kos). Catatan sama dengan T2.1.
 
 ## Fase 2b: fitur profesional (v1)
 
@@ -188,12 +204,15 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
 - [ ] **T3.1 Kerangka aplikasi**
   - Hasil: Navigasi, tema terang/gelap/ikut perangkat di Pengaturan, penyimpanan token aman, klien API dari kontrak.
   - Selesai bila: Masuk, keluar, dan kembali membuka aplikasi mempertahankan sesi; tema tersimpan.
+  - Status: sebagian. Ada: navigasi (expo-router), tema terang/gelap/ikut perangkat tersimpan (AsyncStorage), token di SecureStore, klien tRPC bertipe dengan pembaruan token otomatis; logika sesi dan tema diuji (`mobile/src/**/*.test.ts`), bundel Metro sukses. Belum: dijalankan di simulator/perangkat, jadi "kembali membuka aplikasi mempertahankan sesi" baru terbukti pada logika, bukan pada perangkat.
 - [ ] **T3.2 Penghuni melihat tagihan dan membayar QRIS**
   - Hasil: Layar, state, dan pemanggilan API; kondisi kosong, memuat, dan galat ditangani.
   - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), dengan tes widget/komponen dan satu uji alur.
+  - Status: sebagian. Layar daftar tagihan penghuni ada (memuat/kosong/galat ditangani, tipe terperiksa). Belum: bayar QRIS (butuh T4.2), tes komponen, uji alur, dan dijalankan di perangkat.
 - [ ] **T3.3 Ajukan tiket keluhan dengan foto**
   - Hasil: Layar, state, dan pemanggilan API; kondisi kosong, memuat, dan galat ditangani.
   - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), dengan tes widget/komponen dan satu uji alur.
+  - Status: sebagian. Layar buat tiket dengan foto (pilih foto, unggah ke /api/upload, daftar tiket) ada dan terperiksa tipe. Belum: tes komponen, uji alur, dan dijalankan di perangkat.
 - [ ] **T3.4 Pengelola menandai tiket selesai dari lokasi**
   - Hasil: Layar, state, dan pemanggilan API; kondisi kosong, memuat, dan galat ditangani.
   - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), dengan tes widget/komponen dan satu uji alur.
@@ -279,4 +298,7 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 
 ## Pertanyaan terbuka
 
-(Kosong. Tambahkan di sini bila ada keputusan produk atau keamanan yang tidak bisa dipastikan.)
+1. **T1.5 OpenAPI atau tipe tRPC?** Stack memilih tRPC; kontrak OpenAPI tidak otomatis ada. Pilihan: (a) cukup tipe tRPC bersama (kini), (b) tambah `trpc-to-openapi` bila ada klien pihak ketiga. Menunggu keputusan pemilik; sementara memakai (a).
+2. **Penyimpanan unggahan.** Bukti bayar dan foto tiket disimpan di disk lokal (`UPLOAD_DIR`, tidak ikut Git) sampai adaptor R2/S3 (T4.5). Perlu keputusan hosting sebelum produksi.
+3. **Hari jatuh tempo dan denda.** Jatuh tempo dibatasi tanggal 1-28 dan belum ada denda/keringanan (T2b.3). Tagihan bulan pertama tidak diprorata. Perlu konfirmasi aturan bisnis pemilik.
+4. **Versi PostgreSQL.** Dev lokal memakai PostgreSQL 16 (yang terpasang), CI memakai 17 sesuai docs/stack.md. Tidak ada fitur khusus 17 yang dipakai.

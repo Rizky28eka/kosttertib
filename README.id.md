@@ -153,7 +153,22 @@ flowchart LR
 
 ## Memulai
 
-Belum ada yang bisa dijalankan. Perintah pemasangan akan ditambahkan di sini setelah tonggak 1 di [peta jalan](docs/roadmap.md) selesai.
+Butuh Node 22+, pnpm, dan PostgreSQL lokal (tanpa Docker). Diuji dengan PostgreSQL 16 di lokal; CI memakai 17.
+
+```bash
+createdb kosttertib_dev && createdb kosttertib_test
+cp .env.example .env            # isi DATABASE_URL dan AUTH_SECRET (openssl rand -hex 32)
+pnpm install
+pnpm --filter @kosttertib/web db:migrate
+pnpm --filter @kosttertib/web db:seed   # data demo fiktif
+pnpm dev                                # web + API di http://localhost:3000
+pnpm --filter @kosttertib/web worker    # tagihan bulanan terjadwal (pg-boss)
+pnpm check && pnpm test && pnpm build   # lint/format/tipe, tes, build web
+```
+
+Akun demo setelah seed (kata sandi `SEED_PASSWORD`, bawaan `demo12345`; hanya data demo lokal): `pemilik@`, `pengelola@`, `teknisi@`, `penghuni1@`, `penghuni2@`, `calon@demo.kosttertib.test`.
+
+Mobile: `cd mobile && EXPO_PUBLIC_API_URL=http://<IP-LAN-Anda>:3000 npx expo start`.
 
 ## Konfigurasi
 
@@ -172,7 +187,24 @@ Rencana dibagi menjadi tonggak; tiap tonggak berakhir dengan sesuatu yang bisa d
 
 ## Status
 
-**Baru rancangan.** Repositori ini berisi rumusan masalah, cakupan, arsitektur, dan susunan folder. Belum ada kode aplikasi, jadi belum ada yang bisa dijalankan. Implementasi mengikuti [peta jalan](docs/roadmap.md).
+**Inti MVP terimplementasi (fase 0-2 di [docs/implementasi.md](docs/implementasi.md)), sebagian terverifikasi.**
+
+Terbukti oleh tes yang bisa diulang (`pnpm test`: shared 5, web 179, mobile 8; `pnpm check`, `pnpm build`, dan `npx tsc --noEmit` mobile lolos di lokal):
+
+- Validasi konfigurasi, skema dan migrasi (naik, turun penuh, naik lagi), log audit append-only oleh pemicu basis data.
+- Autentikasi: masuk, rotasi refresh token, kedaluwarsa, kunci setelah 5 kali gagal, ubah dan atur ulang kata sandi.
+- RBAC: tiap sel matriks izin (20 aksi x 5 peran) satu tes; penghuni hanya data sendiri, teknisi hanya tiket yang ditugaskan, calon penghuni hanya kamar kosong, organisasi terisolasi.
+- Kamar, penghuni, kontrak dan deposit, tagihan bulanan (tepat sekali per kamar per bulan walau job berjalan dua kali atau bersamaan), pembayaran manual dengan bukti dan konfirmasi, tiket, pengumuman.
+- Logika sesi mobile (pulih setelah dibuka lagi, rotasi token, keluar) dan logika tema.
+
+Belum selesai atau belum terverifikasi:
+
+- Halaman web ada tetapi belum diuji lewat browser (Playwright); yang diuji hanya lapisan HTTP/API. Antarmuka hanya diuji asap: server menyala, halaman masuk tampil, rute terlindungi mengalihkan.
+- Layar mobile (tagihan, buat tiket dengan foto) lolos pemeriksaan tipe dan dibundel Metro (`expo export`), tetapi **belum dijalankan** di simulator atau perangkat dan belum punya tes komponen. Bayar QRIS, luring, dan notifikasi push belum ada.
+- Belum ada kontrak OpenAPI (T1.5): klien berbagi tipe dari router tRPC (pertanyaan terbuka di rencana).
+- Alur CI sudah ditulis; lihat rencana untuk status pengamatan jalannya.
+- Belum ada integrasi nyata (Midtrans, WhatsApp, email, penyimpanan objek, AI); unggahan di disk lokal. "Pencocokan otomatis" pembayaran baru menandai nominal sama dengan sisa tagihan; pengelola tetap mengonfirmasi.
+- Jadwal job bulanan terdaftar di pg-boss tetapi belum teramati berjalan pada tanggal 1.
 
 ## Struktur repositori
 
