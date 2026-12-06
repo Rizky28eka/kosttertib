@@ -10,7 +10,7 @@ function Badge() {
   return (
     <View
       style={{
-        alignSelf: "flex-start",
+        alignSelf: "center",
         borderColor: colors.warn,
         borderWidth: 1,
         borderRadius: 999,
@@ -32,11 +32,13 @@ export function RoomCodeScreen({ onBack }: { onBack: () => void }) {
       <Badge />
       <Text
         accessibilityRole="header"
-        style={{ color: colors.text, fontSize: 24, fontWeight: "800" }}
+        style={{ color: colors.text, fontSize: 24, fontWeight: "800", textAlign: "center" }}
       >
         {t.notConnected.roomTitle}
       </Text>
-      <Text style={{ color: colors.authMuted }}>{t.notConnected.roomBody}</Text>
+      <Text style={{ color: colors.authMuted, textAlign: "center" }}>
+        {t.notConnected.roomBody}
+      </Text>
       <AuthField
         label={t.notConnected.roomCode}
         value={code}
@@ -64,11 +66,11 @@ export function OtpScreen({ onBack, seconds = 30 }: { onBack: () => void; second
       <Badge />
       <Text
         accessibilityRole="header"
-        style={{ color: colors.text, fontSize: 24, fontWeight: "800" }}
+        style={{ color: colors.text, fontSize: 24, fontWeight: "800", textAlign: "center" }}
       >
         {t.notConnected.otpTitle}
       </Text>
-      <Text style={{ color: colors.authMuted }}>{t.notConnected.otpBody}</Text>
+      <Text style={{ color: colors.authMuted, textAlign: "center" }}>{t.notConnected.otpBody}</Text>
       <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
         {Array.from({ length: 6 }, (_, i) => (
           <View

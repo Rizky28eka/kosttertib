@@ -90,7 +90,7 @@ export function AuthScreen({
           </View>
           <Text
             accessibilityRole="header"
-            style={{ color: colors.text, fontSize: 28, fontWeight: "800" }}
+            style={{ color: colors.text, fontSize: 28, fontWeight: "800", textAlign: "center" }}
           >
             {t.appName}
           </Text>

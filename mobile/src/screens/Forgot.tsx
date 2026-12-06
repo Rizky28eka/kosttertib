@@ -42,13 +42,13 @@ export function ForgotScreen({ onRequest, onReset, onBack }: Props) {
       >
         <Text
           accessibilityRole="header"
-          style={{ color: colors.text, fontSize: 24, fontWeight: "800" }}
+          style={{ color: colors.text, fontSize: 24, fontWeight: "800", textAlign: "center" }}
         >
           {t.forgot.title}
         </Text>
         {step === "request" && (
           <>
-            <Text style={{ color: colors.authMuted }}>{t.forgot.intro}</Text>
+            <Text style={{ color: colors.authMuted, textAlign: "center" }}>{t.forgot.intro}</Text>
             <AuthField
               label="Email"
               value={email}
@@ -68,12 +68,17 @@ export function ForgotScreen({ onRequest, onReset, onBack }: Props) {
               disabled={!isValidEmail(email)}
               busy={busy}
             />
-            <Text style={{ color: colors.authMuted, fontSize: 12 }}>{t.forgot.emailNote}</Text>
+            <Text style={{ color: colors.authMuted, fontSize: 12, textAlign: "center" }}>
+              {t.forgot.emailNote}
+            </Text>
           </>
         )}
         {step === "reset" && (
           <>
-            <Text accessibilityRole="alert" style={{ color: colors.accentText }}>
+            <Text
+              accessibilityRole="alert"
+              style={{ color: colors.accentText, textAlign: "center" }}
+            >
               {t.forgot.sent}
             </Text>
             <AuthField
