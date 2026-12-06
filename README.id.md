@@ -189,18 +189,18 @@ Rencana dibagi menjadi tonggak; tiap tonggak berakhir dengan sesuatu yang bisa d
 
 **Inti MVP terimplementasi (fase 0-2 di [docs/implementasi.md](docs/implementasi.md)), sebagian terverifikasi.**
 
-Terbukti oleh tes yang bisa diulang (`pnpm test`: shared 5, web 179, mobile 8; `pnpm check`, `pnpm build`, dan `npx tsc --noEmit` mobile lolos di lokal):
+Terbukti oleh tes yang bisa diulang (`pnpm test`: shared 5, web 179, mobile 28; `pnpm check`, `pnpm build`, dan `npx tsc --noEmit` mobile lolos di lokal):
 
 - Validasi konfigurasi, skema dan migrasi (naik, turun penuh, naik lagi), log audit append-only oleh pemicu basis data.
 - Autentikasi: masuk, rotasi refresh token, kedaluwarsa, kunci setelah 5 kali gagal, ubah dan atur ulang kata sandi.
 - RBAC: tiap sel matriks izin (20 aksi x 5 peran) satu tes; penghuni hanya data sendiri, teknisi hanya tiket yang ditugaskan, calon penghuni hanya kamar kosong, organisasi terisolasi.
 - Kamar, penghuni, kontrak dan deposit, tagihan bulanan (tepat sekali per kamar per bulan walau job berjalan dua kali atau bersamaan), pembayaran manual dengan bukti dan konfirmasi, tiket, pengumuman.
-- Logika sesi mobile (pulih setelah dibuka lagi, rotasi token, keluar) dan logika tema.
+- Logika sesi mobile (pulih setelah dibuka lagi, rotasi token, keluar) dan logika tema; alur peluncuran (splash, perkenalan sekali, masuk, beranda), layar masuk/daftar/perkenalan (tes komponen dengan perender tiruan), kekuatan kata sandi, dan kontras aksen.
 
 Belum selesai atau belum terverifikasi:
 
 - Halaman web ada tetapi belum diuji lewat browser (Playwright); yang diuji hanya lapisan HTTP/API. Antarmuka hanya diuji asap: server menyala, halaman masuk tampil, rute terlindungi mengalihkan.
-- Layar mobile (tagihan, buat tiket dengan foto) lolos pemeriksaan tipe dan dibundel Metro (`expo export`), tetapi **belum dijalankan** di simulator atau perangkat dan belum punya tes komponen. Bayar QRIS, luring, dan notifikasi push belum ada.
+- Layar mobile (tagihan, buat tiket dengan foto) lolos pemeriksaan tipe dan dibundel Metro (`expo export`), tetapi **belum dijalankan** di simulator atau perangkat; layar baru splash, perkenalan, dan masuk/daftar (T3.1a/b) punya tes komponen dan alur, tetapi **belum dijalankan** di simulator atau perangkat. Layar masuk kode kamar dan OTP ada tetapi belum tersambung ke server. Bayar QRIS, luring, dan notifikasi push belum ada.
 - Belum ada kontrak OpenAPI (T1.5): klien berbagi tipe dari router tRPC (pertanyaan terbuka di rencana).
 - Alur CI sudah ditulis; lihat rencana untuk status pengamatan jalannya.
 - Belum ada integrasi nyata (Midtrans, WhatsApp, email, penyimpanan objek, AI); unggahan di disk lokal. "Pencocokan otomatis" pembayaran baru menandai nominal sama dengan sisa tagihan; pengelola tetap mengonfirmasi.

@@ -185,18 +185,18 @@ The plan has milestones; each ends with something that can be used and tested. S
 
 **MVP core implemented (phases 0-2 of [docs/implementasi.md](docs/implementasi.md)), partly verified.** Details of what is and is not proven:
 
-Proven by repeatable tests (`pnpm test`: shared 5, web 179, mobile 8; `pnpm check`, `pnpm build` and mobile `npx tsc --noEmit` pass locally):
+Proven by repeatable tests (`pnpm test`: shared 5, web 179, mobile 28; `pnpm check`, `pnpm build` and mobile `npx tsc --noEmit` pass locally):
 
 - Config validation, schema and migrations (up, full down, up again), append-only audit log enforced by DB triggers.
 - Auth: login, refresh-token rotation, expiry, lockout after 5 failed attempts, password change and reset.
 - RBAC: every cell of the permission matrix (20 actions x 5 roles) is one test; tenants only see their own data, technicians only assigned tickets, prospects only vacant rooms, organisations are isolated.
 - Rooms, tenants, contracts and deposit, monthly invoices (created exactly once per room per month even when the job runs twice or concurrently), manual payments with proof and confirmation, tickets, announcements.
-- Mobile session logic (restore after reopening, token rotation, logout) and theme logic.
+- Mobile session logic (restore after reopening, token rotation, logout) and theme logic; launch flow (splash, onboarding once, sign-in, home), auth/onboarding screens (component tests with a stubbed renderer), password strength and accent contrast.
 
 Not done or not verified:
 
 - Web UI pages exist but are not covered by browser (Playwright) tests; only the HTTP/API layer is tested. UI was smoke-tested only by starting the server (login page renders, protected routes redirect).
-- Mobile screens (invoices, create ticket with photo) compile, type-check and bundle with Metro (`expo export`), but were **not run** on a simulator or device and have no component tests. QRIS payment, offline mode and push notifications are not implemented.
+- Mobile screens (invoices, create ticket with photo) compile, type-check and bundle with Metro (`expo export`), and the new splash, onboarding and sign-in/register screens (T3.1a/b) have component and flow tests, but **none were run** on a simulator or device. Room-code login and OTP screens exist but are not connected to the server. QRIS payment, offline mode and push notifications are not implemented.
 - No OpenAPI contract (T1.5): clients share types from the tRPC router instead (open question in the plan).
 - CI workflow is written; see the plan for whether a run was observed.
 - No real Midtrans, WhatsApp, email, object storage or AI integration; uploads go to local disk. Payment "auto matching" only flags amount-equals-balance; a manager still confirms.
