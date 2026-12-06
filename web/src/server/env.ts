@@ -20,6 +20,17 @@ const schema = z.object({
     .transform((v) => v === "true"),
   MIDTRANS_SERVER_KEY: z.string().optional(),
   MIDTRANS_BASE_URL: z.string().default("https://api.sandbox.midtrans.com"),
+  // Masuk sosial (T3.1c): mati secara bawaan. ID klien bukan rahasia, tetap diatur lewat lingkungan.
+  GOOGLE_SIGNIN_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  GOOGLE_CLIENT_IDS: z.string().default(""),
+  APPLE_SIGNIN_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  APPLE_CLIENT_IDS: z.string().default(""),
   UPLOAD_DIR: z.string().default("uploads"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });

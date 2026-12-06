@@ -2,6 +2,7 @@ import { z } from "zod";
 import { emailSchema, passwordSchema } from "@kosttertib/shared";
 import { authedProcedure, publicProcedure, router } from "./trpc";
 import * as auth from "../services/auth";
+import { getSocialVerifier } from "../integrations/social";
 
 export const authRouter = router({
   registerOrganization: publicProcedure
@@ -30,6 +31,24 @@ export const authRouter = router({
   login: publicProcedure
     .input(z.object({ email: emailSchema, password: z.string().min(1).max(128) }))
     .mutation(({ ctx, input }) => auth.login(ctx.db, input)),
+
+  /** Masuk dengan Google/Apple: klien mengirim ID token, server yang memverifikasi dan memutuskan. */
+  social: publicProcedure
+    .input(
+      z.object({
+        provider: z.enum(["google", "apple"]),
+        idToken: z.string().min(20).max(8192),
+        nonce: z.string().min(16).max(256),
+        orgSlug: z.string().trim().toLowerCase().min(2).max(60).optional(),
+      }),
+    )
+    .mutation(({ ctx, input }) => auth.socialSignIn(ctx.db, getSocialVerifier(), input)),
+
+  /** Penyedia yang aktif, agar klien hanya menampilkan tombol yang bisa dipakai. */
+  socialProviders: publicProcedure.query(() => {
+    const v = getSocialVerifier();
+    return { google: v.enabled("google"), apple: v.enabled("apple") };
+  }),
 
   refresh: publicProcedure
     .input(z.object({ refreshToken: z.string().min(10) }))

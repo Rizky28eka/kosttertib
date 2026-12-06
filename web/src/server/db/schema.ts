@@ -69,6 +69,25 @@ export const users = pgTable(
   (t) => [index("users_org_idx").on(t.orgId)],
 );
 
+/** Tautan masuk sosial: kunci adalah pengenal tetap penyedia (sub), bukan email (Apple bisa menyamarkan email). */
+export const socialIdentities = pgTable(
+  "social_identities",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: varchar("provider", { length: 20 }).notNull(),
+    subject: varchar("subject", { length: 255 }).notNull(),
+    email: varchar("email", { length: 200 }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("social_identities_provider_subject_uq").on(t.provider, t.subject),
+    index("social_identities_user_idx").on(t.userId),
+  ],
+);
+
 export const sessions = pgTable(
   "sessions",
   {

@@ -1,7 +1,20 @@
 import { TRPCError } from "@trpc/server";
 import { and, eq, gt, gte, isNull, ne, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { loginAttempts, organizations, passwordResets, sessions, users } from "../db/schema";
+import {
+  loginAttempts,
+  organizations,
+  passwordResets,
+  sessions,
+  socialIdentities,
+  users,
+} from "../db/schema";
+import {
+  SocialTokenError,
+  type SocialClaims,
+  type SocialProvider,
+  type SocialVerifier,
+} from "../integrations/social";
 import { hashPassword, hashToken, newToken, verifyPassword } from "../lib-crypto";
 import { getMailer } from "../mailer";
 import { audit } from "../audit";
@@ -284,4 +297,99 @@ export async function resetPassword(
         entityId: user.id,
       });
   });
+}
+
+/** Peran yang boleh masuk dan dibuat lewat masuk sosial. Staf hanya lewat undangan dan kata sandi. */
+const SOCIAL_ROLES: Role[] = ["tenant", "prospect"];
+
+/**
+ * Masuk dengan Google/Apple. Urutan: tautan (provider, sub) yang ada; lalu akun dengan email sama yang
+ * terverifikasi (hanya peran penghuni/calon penghuni); lalu akun baru calon penghuni di kos yang dipilih.
+ * Semua penolakan memakai pesan yang tidak membocorkan peran atau keberadaan akun.
+ */
+export async function socialSignIn(
+  db: Db,
+  verifier: SocialVerifier,
+  input: { provider: SocialProvider; idToken: string; nonce: string; orgSlug?: string },
+  now = new Date(),
+) {
+  if (!verifier.enabled(input.provider))
+    throw new TRPCError({ code: "FORBIDDEN", message: "Masuk dengan penyedia ini belum aktif" });
+  let claims: SocialClaims;
+  try {
+    claims = await verifier.verify(input.provider, input.idToken, input.nonce);
+  } catch (e) {
+    if (e instanceof SocialTokenError)
+      throw new TRPCError({ code: "UNAUTHORIZED", message: "Masuk gagal. Coba lagi." });
+    throw e;
+  }
+  const refused = () =>
+    new TRPCError({
+      code: "FORBIDDEN",
+      message: "Akun ini tidak dapat masuk dengan cara ini. Gunakan email dan kata sandi.",
+    });
+
+  const [linked] = await db
+    .select({ user: users })
+    .from(socialIdentities)
+    .innerJoin(users, eq(users.id, socialIdentities.userId))
+    .where(
+      and(
+        eq(socialIdentities.provider, claims.provider),
+        eq(socialIdentities.subject, claims.subject),
+      ),
+    )
+    .limit(1);
+
+  let user = linked?.user;
+  if (user) {
+    if (!user.active || !SOCIAL_ROLES.includes(user.role)) throw refused();
+  } else {
+    if (!claims.email || !claims.emailVerified)
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Email dari penyedia belum terverifikasi. Gunakan email dan kata sandi.",
+      });
+    const [existing] = await db.select().from(users).where(eq(users.email, claims.email)).limit(1);
+    if (existing) {
+      if (!existing.active || !SOCIAL_ROLES.includes(existing.role)) throw refused();
+      user = existing;
+    } else {
+      if (!input.orgSlug)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Masukkan kode kos untuk mendaftar",
+        });
+      const [org] = await db
+        .select()
+        .from(organizations)
+        .where(eq(organizations.slug, input.orgSlug))
+        .limit(1);
+      if (!org) throw new TRPCError({ code: "NOT_FOUND", message: "Kode kos tidak ditemukan" });
+      // Kata sandi acak yang tidak diketahui siapa pun: akun ini hanya bisa masuk lewat penyedia
+      // sampai pengguna memakai "lupa kata sandi".
+      const [created] = await db
+        .insert(users)
+        .values({
+          orgId: org.id,
+          email: claims.email,
+          name: (claims.name ?? claims.email.split("@")[0] ?? "Penghuni").slice(0, 120),
+          passwordHash: await hashPassword(newToken()),
+          role: "prospect",
+        })
+        .returning();
+      user = created!;
+    }
+    await db
+      .insert(socialIdentities)
+      .values({
+        userId: user.id,
+        provider: claims.provider,
+        subject: claims.subject,
+        email: claims.email,
+      })
+      .onConflictDoNothing();
+  }
+  const tokens = await createSession(db, user.id, now);
+  return { tokens, user: toAuthUser(user) };
 }
