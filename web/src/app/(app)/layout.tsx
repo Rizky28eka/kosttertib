@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { can, ROLE_LABEL, type Action } from "@kosttertib/shared";
+import { requireUser } from "@/lib/session";
+import { logoutAction } from "../login/actions";
+
+const NAV: { href: string; label: string; action: Action }[] = [
+  { href: "/dashboard", label: "Ringkasan", action: "announcement.list" },
+  { href: "/rooms", label: "Kamar", action: "room.list" },
+  { href: "/tenants", label: "Penghuni", action: "tenant.list" },
+  { href: "/contracts", label: "Kontrak", action: "contract.list" },
+  { href: "/invoices", label: "Tagihan", action: "invoice.list" },
+  { href: "/payments", label: "Pembayaran", action: "payment.list" },
+  { href: "/tickets", label: "Tiket", action: "ticket.list" },
+  { href: "/announcements", label: "Pengumuman", action: "announcement.list" },
+  { href: "/staff", label: "Staf", action: "staff.manage" },
+  { href: "/audit", label: "Log audit", action: "audit.read" },
+];
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const { user } = await requireUser();
+  return (
+    <>
+      <header className="top">
+        <strong>KostTertib</strong>
+        {/* Menu hanya kemudahan; izin sebenarnya diperiksa di server. */}
+        <nav aria-label="Menu utama">
+          {NAV.filter((n) => can(user.role, n.action)).map((n) => (
+            <Link key={n.href} href={n.href}>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <span className="muted">
+          {user.name} ({ROLE_LABEL[user.role]})
+        </span>
+        <form action={logoutAction}>
+          <button className="secondary" type="submit">
+            Keluar
+          </button>
+        </form>
+      </header>
+      <main>{children}</main>
+    </>
+  );
+}
