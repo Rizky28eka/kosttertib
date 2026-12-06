@@ -7,14 +7,23 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F4FBF8",
-    "ios": { "userInterfaceStyle": "automatic" },
+    "ios": {
+      "userInterfaceStyle": "automatic"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-image-picker",
       [
         "expo-splash-screen",
-        { "backgroundColor": "#F4FBF8", "dark": { "backgroundColor": "#0B1A16" } }
+        {
+          "image": "./assets/splash-logo.png",
+          "imageWidth": 120,
+          "backgroundColor": "#F4FBF8",
+          "dark": {
+            "backgroundColor": "#0B1A16"
+          }
+        }
       ]
     ],
     "experiments": {

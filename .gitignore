@@ -14,3 +14,8 @@ uploads/
 .pio/
 tsconfig.tsbuildinfo
 *.tsbuildinfo
+
+# Dihasilkan oleh expo prebuild / Metro
+mobile/ios/
+mobile/android/
+mobile/.expo/
