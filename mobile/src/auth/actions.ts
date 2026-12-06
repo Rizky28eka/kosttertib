@@ -64,3 +64,28 @@ export async function doChangePassword(current: string, next: string): Promise<s
     return client.errorMessage(e);
   }
 }
+
+import { getSocialClient, type SocialProvider } from "./socialClient";
+
+/** Masuk sosial: tidak pernah membuat sesi setengah jadi; semua galat menjadi pesan jelas. */
+export async function doSocial(provider: SocialProvider, orgSlug?: string): Promise<string | null> {
+  let r;
+  try {
+    r = await getSocialClient().signIn(provider);
+  } catch {
+    return t.auth.socialFailed;
+  }
+  if (r.kind === "unavailable") return t.auth.socialNotConfigured;
+  if (r.kind === "cancelled") return t.auth.socialCancelled;
+  try {
+    await client.socialSignIn({ provider, idToken: r.idToken, nonce: r.nonce, orgSlug });
+    return null;
+  } catch (e) {
+    const code = (e as { data?: { code?: string } })?.data?.code;
+    if (loginErrorKind(e) === "network") return t.auth.errNetwork;
+    if (code === "PRECONDITION_FAILED") return t.auth.socialNeedsOrg;
+    if (code === "NOT_FOUND") return t.auth.errOrg;
+    if (code === "FORBIDDEN") return t.auth.socialStaff;
+    return t.auth.socialFailed;
+  }
+}

@@ -171,3 +171,45 @@ export function StrengthMeter({
     </View>
   );
 }
+
+/** Tombol masuk sosial berukuran sama. Apple: hitam/putih sesuai pedoman; Google: putih bergaris. */
+export function SocialButton({
+  provider,
+  label,
+  onPress,
+  disabled,
+}: {
+  provider: "apple" | "google";
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const { scheme, colors } = useTheme();
+  const apple = provider === "apple";
+  const bg = apple ? (scheme === "dark" ? "#FFFFFF" : "#000000") : "#FFFFFF";
+  const fg = apple ? (scheme === "dark" ? "#000000" : "#FFFFFF") : "#1F1F1F";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      style={{
+        minHeight: 48,
+        borderRadius: 12,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 10,
+        backgroundColor: bg,
+        borderWidth: apple ? 0 : 1,
+        borderColor: colors.line,
+        opacity: disabled ? 0.5 : 1,
+      }}
+    >
+      <Text style={{ color: fg, fontSize: 18, fontWeight: "700" }}>{apple ? "\uF8FF" : "G"}</Text>
+      <Text style={{ color: fg, fontSize: 16, fontWeight: "600" }}>{label}</Text>
+    </Pressable>
+  );
+}

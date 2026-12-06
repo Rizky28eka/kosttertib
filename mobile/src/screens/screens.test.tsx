@@ -71,7 +71,7 @@ describe("Perkenalan", () => {
 });
 
 describe("Masuk dan daftar", () => {
-  const props = { onForgot: vi.fn(), onRoomCode: vi.fn() };
+  const props = { onForgot: vi.fn(), onRoomCode: vi.fn(), onSocial: vi.fn(noop) };
 
   it("keadaan kosong: tombol nonaktif sampai isian sah", async () => {
     const onLogin = vi.fn(noop);
@@ -146,13 +146,61 @@ describe("Masuk dan daftar", () => {
     const onForgot = vi.fn();
     const onRoomCode = vi.fn();
     const s = mount(
-      <AuthScreen onLogin={noop} onRegister={noop} onForgot={onForgot} onRoomCode={onRoomCode} />,
+      <AuthScreen
+        onLogin={noop}
+        onRegister={noop}
+        onForgot={onForgot}
+        onRoomCode={onRoomCode}
+        onSocial={noop}
+      />,
     );
     expect(s.byLabel(t.auth.forgot).props.style.minHeight).toBeGreaterThanOrEqual(44);
     await s.press(t.auth.forgot);
     expect(onForgot).toHaveBeenCalled();
     await s.press(`${t.auth.roomCode} (${t.notConnected.badge.toLowerCase()})`);
     expect(onRoomCode).toHaveBeenCalled();
+  });
+});
+
+describe("Masuk sosial", () => {
+  it("Apple lalu Google, ukuran sama dan minimal 44 pt; kode kos dikirim dari tab Daftar", async () => {
+    const onSocial = vi.fn(async () => null);
+    const s = mount(
+      <AuthScreen
+        onLogin={noop}
+        onRegister={noop}
+        onForgot={vi.fn()}
+        onRoomCode={vi.fn()}
+        onSocial={onSocial}
+      />,
+    );
+    const labels = s.root
+      .findAll((n) => typeof n.type === "string" && n.props.accessibilityRole === "button")
+      .map((n) => n.props.accessibilityLabel as string);
+    expect(labels.indexOf(t.auth.apple)).toBeLessThan(labels.indexOf(t.auth.google));
+    const a = s.byLabel(t.auth.apple).props.style;
+    const g = s.byLabel(t.auth.google).props.style;
+    expect(a.minHeight).toBe(g.minHeight);
+    expect(a.minHeight).toBeGreaterThanOrEqual(44);
+    await s.press(t.auth.google);
+    expect(onSocial).toHaveBeenLastCalledWith("google", undefined);
+    await s.press(t.auth.tabRegister, "tab");
+    await s.type(t.auth.orgCode, "Kos-Melati");
+    await s.press(t.auth.apple);
+    expect(onSocial).toHaveBeenLastCalledWith("apple", "kos-melati");
+  });
+  it("galat penyedia tampil jelas", async () => {
+    const s = mount(
+      <AuthScreen
+        onLogin={noop}
+        onRegister={noop}
+        onForgot={vi.fn()}
+        onRoomCode={vi.fn()}
+        onSocial={async () => t.auth.socialNotConfigured}
+      />,
+    );
+    await s.press(t.auth.apple);
+    expect(s.texts()).toContain(t.auth.socialNotConfigured);
   });
 });
 

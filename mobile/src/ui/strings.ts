@@ -52,6 +52,15 @@ export const t = {
       "Pendaftaran tidak dapat diproses. Periksa data Anda, atau coba masuk bila sudah punya akun.",
     errOrg: "Kode kos tidak ditemukan.",
     registered: "Akun dibuat. Silakan masuk.",
+    apple: "Masuk dengan Apple",
+    google: "Masuk dengan Google",
+    or: "atau",
+    socialNotConfigured:
+      "Masuk dengan akun ini belum tersedia di aplikasi. Gunakan email dan kata sandi.",
+    socialCancelled: "Masuk dibatalkan.",
+    socialFailed: "Masuk gagal. Coba lagi.",
+    socialNeedsOrg: "Akun baru: buka tab Daftar dan isi kode kos, lalu coba lagi.",
+    socialStaff: "Akun ini tidak dapat masuk dengan cara ini. Gunakan email dan kata sandi.",
   },
   forgot: {
     title: "Lupa kata sandi",

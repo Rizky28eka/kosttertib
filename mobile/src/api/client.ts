@@ -53,6 +53,17 @@ export async function signIn(email: string, password: string) {
   return r.user;
 }
 
+export async function socialSignIn(input: {
+  provider: "apple" | "google";
+  idToken: string;
+  nonce: string;
+  orgSlug?: string;
+}) {
+  const r = await publicClient.auth.social.mutate(input);
+  await session.signIn(toStrings(r.tokens));
+  return r.user;
+}
+
 export async function registerAccount(input: {
   orgSlug: string;
   name: string;

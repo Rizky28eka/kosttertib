@@ -5,7 +5,14 @@ import { isValidEmail, isValidPassword, passwordStrength } from "../auth/passwor
 import { useTheme } from "../theme/ThemeProvider";
 import { HomeIllustration } from "../ui/Illustrations";
 import { t } from "../ui/strings";
-import { AccentButton, AuthField, Checkbox, LinkButton, StrengthMeter } from "./authUi";
+import {
+  AccentButton,
+  AuthField,
+  Checkbox,
+  LinkButton,
+  SocialButton,
+  StrengthMeter,
+} from "./authUi";
 
 export type RegisterInput = { name: string; orgSlug: string; email: string; password: string };
 
@@ -15,6 +22,8 @@ type Props = {
   onRegister: (input: RegisterInput) => Promise<string | null>;
   onForgot: () => void;
   onRoomCode: () => void;
+  /** Mengembalikan pesan galat siap tampil, atau null bila berhasil masuk. */
+  onSocial: (provider: "apple" | "google", orgSlug?: string) => Promise<string | null>;
   initialTab?: "login" | "register";
 };
 
@@ -23,6 +32,7 @@ export function AuthScreen({
   onRegister,
   onForgot,
   onRoomCode,
+  onSocial,
   initialTab = "login",
 }: Props) {
   const { colors, scheme } = useTheme();
@@ -65,6 +75,21 @@ export function AuthScreen({
         setPassword("");
         setTerms(false);
       }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function social(provider: "apple" | "google") {
+    setBusy(true);
+    setError(null);
+    setInfo(null);
+    try {
+      const msg = await onSocial(
+        provider,
+        register && orgSlug.trim() ? orgSlug.trim().toLowerCase() : undefined,
+      );
+      if (msg) setError(msg);
     } finally {
       setBusy(false);
     }
@@ -124,6 +149,24 @@ export function AuthScreen({
                 </Pressable>
               );
             })}
+          </View>
+          {/* Urutan aturan App Store: Apple, Google, lalu pemisah dan email. Ukuran tombol sama. */}
+          <SocialButton
+            provider="apple"
+            label={t.auth.apple}
+            onPress={() => social("apple")}
+            disabled={busy}
+          />
+          <SocialButton
+            provider="google"
+            label={t.auth.google}
+            onPress={() => social("google")}
+            disabled={busy}
+          />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.line }} />
+            <Text style={{ color: colors.authMuted }}>{t.auth.or}</Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.line }} />
           </View>
           {register && (
             <>
