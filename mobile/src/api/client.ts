@@ -1,0 +1,89 @@
+import { createTRPCClient, httpBatchLink } from "@trpc/client";
+import superjson from "superjson";
+// Hanya tipe dari server: klien mendapat tipe langsung dari rute tRPC, bukan ditulis tangan.
+import type { AppRouter } from "../../../web/src/server/trpc/app";
+import { API_URL } from "../config";
+import { createSessionManager, type Tokens } from "../auth/session";
+import { secureTokenStorage } from "../auth/storage";
+
+const publicClient = createTRPCClient<AppRouter>({
+  links: [httpBatchLink({ url: `${API_URL}/api/trpc`, transformer: superjson })],
+});
+
+function toStrings(t: {
+  accessToken: string;
+  refreshToken: string;
+  accessExpiresAt: Date;
+  refreshExpiresAt: Date;
+}): Tokens {
+  return {
+    accessToken: t.accessToken,
+    refreshToken: t.refreshToken,
+    accessExpiresAt: t.accessExpiresAt.toISOString(),
+    refreshExpiresAt: t.refreshExpiresAt.toISOString(),
+  };
+}
+
+export const session = createSessionManager(secureTokenStorage, async (refreshToken) =>
+  toStrings(await publicClient.auth.refresh.mutate({ refreshToken })),
+);
+
+/** fetch yang menyisipkan token dan sekali mencoba ulang setelah memutar token saat 401. */
+async function authedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const withToken = (token: string | null) => {
+    const headers = new Headers(init?.headers);
+    if (token) headers.set("authorization", `Bearer ${token}`);
+    return fetch(input, { ...init, headers });
+  };
+  const res = await withToken(await session.accessToken());
+  if (res.status !== 401) return res;
+  const fresh = await session.refresh();
+  return fresh ? withToken(fresh) : res;
+}
+
+export const api = createTRPCClient<AppRouter>({
+  links: [
+    httpBatchLink({ url: `${API_URL}/api/trpc`, transformer: superjson, fetch: authedFetch }),
+  ],
+});
+
+export async function signIn(email: string, password: string) {
+  const r = await publicClient.auth.login.mutate({ email, password });
+  await session.signIn(toStrings(r.tokens));
+  return r.user;
+}
+
+export async function signOut() {
+  try {
+    await api.auth.logout.mutate();
+  } catch {
+    // Tanpa jaringan pun sesi lokal tetap dihapus.
+  }
+  await session.signOut();
+}
+
+/** Mengunggah foto sebagai byte mentah ke /api/upload; mengembalikan id berkas. */
+export async function uploadFile(uri: string): Promise<string> {
+  const blob = await (await fetch(uri)).blob();
+  const res = await authedFetch(`${API_URL}/api/upload`, {
+    method: "POST",
+    body: blob,
+    headers: { "content-type": blob.type || "application/octet-stream" },
+  });
+  const body = (await res.json()) as { id?: string; error?: string };
+  if (!res.ok || !body.id) throw new Error(body.error ?? "Gagal mengunggah foto");
+  return body.id;
+}
+
+export function errorMessage(e: unknown): string {
+  const m = (e as { message?: string })?.message;
+  if (!m || /network|fetch|failed/i.test(m))
+    return "Tidak dapat terhubung ke server. Periksa sinyal Anda.";
+  try {
+    const parsed = JSON.parse(m) as { message?: string }[];
+    if (Array.isArray(parsed) && parsed[0]?.message) return parsed[0].message;
+  } catch {
+    // pesan biasa
+  }
+  return m;
+}

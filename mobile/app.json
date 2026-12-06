@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "KostTertib",
+    "slug": "kosttertib",
+    "scheme": "kosttertib",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router", "expo-secure-store", "expo-image-picker"],
+    "experiments": { "typedRoutes": false }
+  }
+}
