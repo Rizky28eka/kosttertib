@@ -12,3 +12,5 @@ __pycache__/
 uploads/
 .dart_tool/
 .pio/
+tsconfig.tsbuildinfo
+*.tsbuildinfo
