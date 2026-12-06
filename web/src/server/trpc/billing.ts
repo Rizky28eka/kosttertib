@@ -1,0 +1,215 @@
+import { z } from "zod";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { PAYMENT_METHODS, periodSchema, rupiahSchema } from "@kosttertib/shared";
+import { permit, router } from "./trpc";
+import { contracts, invoices, payments, rooms, tenants } from "../db/schema";
+import type { Db } from "../db/client";
+import { audit } from "../audit";
+import { generateMonthlyInvoices } from "../services/invoicing";
+import { assertOwnFile } from "../services/files";
+import { badRequest, conflict, notFound, tenantIdOf } from "./helpers";
+
+async function confirmedSum(db: Pick<Db, "select">, invoiceId: string): Promise<number> {
+  const [r] = await db
+    .select({ s: sql<number>`coalesce(sum(${payments.amount}), 0)::int` })
+    .from(payments)
+    .where(and(eq(payments.invoiceId, invoiceId), eq(payments.status, "confirmed")));
+  return r?.s ?? 0;
+}
+
+export const invoicesRouter = router({
+  list: permit("invoice.list")
+    .input(
+      z
+        .object({
+          period: periodSchema.optional(),
+          status: z.enum(["unpaid", "paid", "cancelled"]).optional(),
+        })
+        .default({}),
+    )
+    .query(async ({ ctx, input }) => {
+      const conds = [eq(invoices.orgId, ctx.user.orgId)];
+      if (input.period) conds.push(eq(invoices.period, input.period));
+      if (input.status) conds.push(eq(invoices.status, input.status));
+      if (ctx.scope === "own") {
+        const tid = await tenantIdOf(ctx.db, ctx.user.id);
+        if (!tid) return [];
+        conds.push(eq(contracts.tenantId, tid));
+      }
+      return ctx.db
+        .select({ invoice: invoices, roomNumber: rooms.number, tenantName: tenants.name })
+        .from(invoices)
+        .innerJoin(contracts, eq(contracts.id, invoices.contractId))
+        .innerJoin(rooms, eq(rooms.id, contracts.roomId))
+        .innerJoin(tenants, eq(tenants.id, contracts.tenantId))
+        .where(and(...conds))
+        .orderBy(desc(invoices.period), desc(invoices.createdAt));
+    }),
+
+  /** Pemicu manual; pekerjaan terjadwal memanggil fungsi yang sama dan keduanya idempoten. */
+  generate: permit("invoice.generate")
+    .input(z.object({ period: periodSchema }))
+    .mutation(({ ctx, input }) =>
+      generateMonthlyInvoices(ctx.db, input.period, {
+        orgId: ctx.user.orgId,
+        actorId: ctx.user.id,
+      }),
+    ),
+});
+
+export const paymentsRouter = router({
+  list: permit("payment.list")
+    .input(
+      z
+        .object({
+          invoiceId: z.string().uuid().optional(),
+          status: z.enum(["pending", "confirmed", "rejected"]).optional(),
+        })
+        .default({}),
+    )
+    .query(async ({ ctx, input }) => {
+      const conds = [eq(payments.orgId, ctx.user.orgId)];
+      if (input.invoiceId) conds.push(eq(payments.invoiceId, input.invoiceId));
+      if (input.status) conds.push(eq(payments.status, input.status));
+      if (ctx.scope === "own") {
+        const tid = await tenantIdOf(ctx.db, ctx.user.id);
+        if (!tid) return [];
+        conds.push(eq(contracts.tenantId, tid));
+      }
+      return ctx.db
+        .select({ payment: payments, period: invoices.period, roomNumber: rooms.number })
+        .from(payments)
+        .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
+        .innerJoin(contracts, eq(contracts.id, invoices.contractId))
+        .innerJoin(rooms, eq(rooms.id, contracts.roomId))
+        .where(and(...conds))
+        .orderBy(desc(payments.createdAt));
+    }),
+
+  /**
+   * Pengajuan pembayaran dengan bukti. Penghuni hanya untuk tagihannya sendiri.
+   * Pencocokan otomatis: nominal sama persis dengan sisa tagihan ditandai `autoMatched`
+   * agar pengelola bisa memverifikasi cepat (belum ada konfirmasi otomatis dari bank).
+   */
+  submit: permit("payment.submit")
+    .input(
+      z.object({
+        invoiceId: z.string().uuid(),
+        amount: rupiahSchema.refine((n) => n > 0, "Nominal harus lebih dari 0"),
+        method: z.enum(PAYMENT_METHODS).default("transfer"),
+        proofFileId: z.string().uuid().optional(),
+        note: z.string().trim().max(300).default(""),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const orgId = ctx.user.orgId;
+      const [row] = await ctx.db
+        .select({ invoice: invoices, tenantId: contracts.tenantId })
+        .from(invoices)
+        .innerJoin(contracts, eq(contracts.id, invoices.contractId))
+        .where(and(eq(invoices.id, input.invoiceId), eq(invoices.orgId, orgId)))
+        .limit(1);
+      // Tagihan milik orang lain dijawab "tidak ditemukan", bukan "dilarang", agar tidak bocor.
+      if (!row) notFound("Tagihan");
+      if (ctx.scope === "own" && row.tenantId !== (await tenantIdOf(ctx.db, ctx.user.id)))
+        notFound("Tagihan");
+      if (row.invoice.status !== "unpaid") conflict("Tagihan ini tidak menunggu pembayaran");
+      if (input.method === "transfer" && !input.proofFileId)
+        badRequest("Bukti transfer wajib diunggah");
+      if (input.proofFileId) await assertOwnFile(ctx.db, ctx.user, input.proofFileId);
+
+      const remaining = row.invoice.total - (await confirmedSum(ctx.db, input.invoiceId));
+      if (input.amount > remaining) badRequest(`Nominal melebihi sisa tagihan (${remaining})`);
+
+      // Pengelola yang mencatat tunai langsung terkonfirmasi; penghuni selalu menunggu verifikasi.
+      const direct = ctx.scope === "all" && input.method === "cash";
+      return ctx.db.transaction(async (tx) => {
+        const [p] = await tx
+          .insert(payments)
+          .values({
+            orgId,
+            invoiceId: input.invoiceId,
+            amount: input.amount,
+            method: input.method,
+            proofFileId: input.proofFileId ?? null,
+            note: input.note,
+            autoMatched: input.amount === remaining,
+            submittedBy: ctx.user.id,
+            status: direct ? "confirmed" : "pending",
+            reviewedBy: direct ? ctx.user.id : null,
+            reviewedAt: direct ? new Date() : null,
+          })
+          .returning();
+        if (direct) await settle(tx, input.invoiceId);
+        await audit(tx, {
+          orgId,
+          actorId: ctx.user.id,
+          action: "payment.submit",
+          entity: "payment",
+          entityId: p!.id,
+          after: p,
+        });
+        return p!;
+      });
+    }),
+
+  review: permit("payment.review")
+    .input(
+      z
+        .object({
+          id: z.string().uuid(),
+          decision: z.enum(["confirm", "reject"]),
+          note: z.string().trim().max(300).default(""),
+        })
+        .refine((v) => v.decision === "confirm" || v.note.length > 0, {
+          message: "Alasan penolakan wajib diisi",
+          path: ["note"],
+        }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const orgId = ctx.user.orgId;
+      const [before] = await ctx.db
+        .select()
+        .from(payments)
+        .where(and(eq(payments.id, input.id), eq(payments.orgId, orgId)))
+        .limit(1);
+      if (!before) notFound("Pembayaran");
+      if (before.status !== "pending") conflict("Pembayaran ini sudah diproses");
+      return ctx.db.transaction(async (tx) => {
+        const [after] = await tx
+          .update(payments)
+          .set({
+            status: input.decision === "confirm" ? "confirmed" : "rejected",
+            reviewedBy: ctx.user.id,
+            reviewedAt: new Date(),
+            note: input.note || before.note,
+          })
+          .where(and(eq(payments.id, input.id), eq(payments.status, "pending")))
+          .returning();
+        if (!after) conflict("Pembayaran ini sudah diproses");
+        if (input.decision === "confirm") await settle(tx, before.invoiceId);
+        await audit(tx, {
+          orgId,
+          actorId: ctx.user.id,
+          action: `payment.${input.decision}`,
+          entity: "payment",
+          entityId: input.id,
+          before,
+          after,
+        });
+        return after;
+      });
+    }),
+});
+
+/** Menandai tagihan lunas bila pembayaran terkonfirmasi sudah menutup total. */
+async function settle(tx: Pick<Db, "select" | "update">, invoiceId: string) {
+  const [inv] = await tx.select().from(invoices).where(eq(invoices.id, invoiceId)).limit(1);
+  if (!inv) return;
+  if ((await confirmedSum(tx, invoiceId)) >= inv.total) {
+    await tx
+      .update(invoices)
+      .set({ status: "paid", paidAt: new Date() })
+      .where(and(eq(invoices.id, invoiceId), inArray(invoices.status, ["unpaid"])));
+  }
+}
