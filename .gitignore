@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+dist/
+build/
+.DS_Store
+__pycache__/
+.venv/
+*.log
+uploads/
+.dart_tool/
+.pio/
