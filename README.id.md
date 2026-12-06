@@ -197,6 +197,8 @@ Terbukti oleh tes yang bisa diulang (`pnpm test`: shared 5, web 179, mobile 28; 
 - Kamar, penghuni, kontrak dan deposit, tagihan bulanan (tepat sekali per kamar per bulan walau job berjalan dua kali atau bersamaan), pembayaran manual dengan bukti dan konfirmasi, tiket, pengumuman.
 - Logika sesi mobile (pulih setelah dibuka lagi, rotasi token, keluar) dan logika tema; alur peluncuran (splash, perkenalan sekali, masuk, beranda), layar masuk/daftar/perkenalan (tes komponen dengan perender tiruan), kekuatan kata sandi, dan kontras aksen.
 
+Ditambahkan setelah MVP (hanya API dan tes, belum ada layar web atau mobile): denda keterlambatan dengan keringanan yang disetujui pemilik, tagihan listrik/air berbasis meter, pengeluaran dan laba per kamar, serta adaptor integrasi dengan tiruan dan saklar mati (pengingat WhatsApp, webhook QRIS Midtrans dengan verifikasi tanda tangan dan idempoten). Panggilan nyata ke WhatsApp/Midtrans belum pernah dilakukan.
+
 Belum selesai atau belum terverifikasi:
 
 - Halaman web ada tetapi belum diuji lewat browser (Playwright); yang diuji hanya lapisan HTTP/API. Antarmuka hanya diuji asap: server menyala, halaman masuk tampil, rute terlindungi mengalihkan.

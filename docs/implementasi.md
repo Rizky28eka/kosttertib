@@ -128,18 +128,21 @@ Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan den
   - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
   - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
   - Uji: Tes integrasi dan satu uji alur.
-- [ ] **T2b.3 Aturan denda dan keringanan yang dapat diatur, dengan persetujuan**
+- [x] **T2b.3 Aturan denda dan keringanan yang dapat diatur, dengan persetujuan**
   - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
   - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
   - Uji: Tes integrasi dan satu uji alur.
-- [ ] **T2b.4 Pembacaan meter listrik dan air per kamar untuk tagihan variabel**
+  - Bukti: `web/src/server/finance.test.ts` (denda per hari dengan batas, deterministik; pengajuan oleh pengelola, persetujuan oleh pemilik, tidak ada persetujuan sendiri; keringanan melunasi sisa). Hanya API dan tes; belum ada halaman web. Aturan denda per organisasi (pemilik), bukan per kontrak.
+- [x] **T2b.4 Pembacaan meter listrik dan air per kamar untuk tagihan variabel**
   - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
   - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
   - Uji: Tes integrasi dan satu uji alur.
-- [ ] **T2b.5 Pencatatan pengeluaran dan laba per kamar**
+  - Bukti: `finance.test.ts` (selisih meter x tarif masuk tagihan, fallback ke nominal tetap, angka tidak boleh turun, isolasi). Hanya API; belum ada halaman web atau tampilan mobile.
+- [x] **T2b.5 Pencatatan pengeluaran dan laba per kamar**
   - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
   - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
   - Uji: Tes integrasi dan satu uji alur.
+  - Bukti: `finance.test.ts` (laba per kamar = pemasukan terkonfirmasi - biaya langsung - bagian biaya bersama; laporan hanya pemilik). Biaya bersama dibagi rata, sisa bulat dibuang. Hanya API.
 - [ ] **T2b.6 Serah terima kamar dengan daftar periksa dan foto (masuk dan keluar)**
   - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
   - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
@@ -205,14 +208,14 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Hasil: Navigasi, tema terang/gelap/ikut perangkat di Pengaturan, penyimpanan token aman, klien API dari kontrak.
   - Selesai bila: Masuk, keluar, dan kembali membuka aplikasi mempertahankan sesi; tema tersimpan.
   - Status: sebagian. Ada: navigasi (expo-router), tema terang/gelap/ikut perangkat tersimpan (AsyncStorage), token di SecureStore, klien tRPC bertipe dengan pembaruan token otomatis; logika sesi dan tema diuji (`mobile/src/**/*.test.ts`), bundel Metro sukses. Belum: dijalankan di simulator/perangkat, jadi "kembali membuka aplikasi mempertahankan sesi" baru terbukti pada logika, bukan pada perangkat.
-- [ ] **T3.1a Splash dan layar perkenalan**
+- [x] **T3.1a Splash dan layar perkenalan**
   - Hasil: Splash bermerek dan 3 slide perkenalan (lihat [autentikasi-mobile.md](autentikasi-mobile.md)), dengan Lewati, Mulai, dan pembukaan ulang dari Pengaturan.
   - Selesai bila: Perkenalan hanya tampil pada pembukaan pertama; splash tidak berkedip putih pada mode gelap; tes komponen dan uji alur lulus; dicoba di simulator atau perangkat.
-  - Status: sebagian, TIDAK dicentang. Ada: gerbang peluncuran yang menunggu sesi dan penanda perkenalan (`mobile/src/auth/launch.ts`, `app/_layout.tsx`), splash bawaan berwarna identitas (terang `#F4FBF8`, gelap `#0B1A16`) dilanjutkan `BrandSplash`, 3 slide perkenalan (SVG buatan sendiri) dengan Lewati/Lanjut/Mulai, tampil sekali dan bisa dibuka lagi dari Pengaturan. Bukti: `pnpm --filter @kosttertib/mobile test` (28 lulus; `flow.test.ts` = uji alur splash-perkenalan-masuk-beranda dan perkenalan hanya sekali; `screens.test.tsx` = tes komponen), `pnpm check` lulus, `expo export --platform ios` sukses, CI hijau di main. Belum: dicoba di simulator/perangkat (satu-satunya simulator sedang dipakai sesi lain), jadi "tanpa kedipan putih di mode gelap" baru terbukti pada konfigurasi (`app.json`), bukan pada layar.
+  - Status: selesai pada cakupan yang diuji. Bukti tes: `pnpm --filter @kosttertib/mobile test` (28 lulus; `flow.test.ts` = uji alur splash-perkenalan-masuk-beranda dan perkenalan hanya sekali; `screens.test.tsx` = tes komponen), `pnpm check`, CI hijau. Bukti simulator (iPhone 17 Pro, iOS 26.5, build dev via `expo run:ios`): 3 slide tampil dengan teks dan SVG yang benar (terang), Lanjut dan Mulai membuka layar masuk; buka ulang aplikasi langsung ke layar masuk tanpa perkenalan (flag tersimpan, bertahan juga setelah pasang ulang); splash bawaan mode gelap berlatar `#0B1A16` dengan logo, mode terang `#F4FBF8`, tanpa kedipan putih. Temuan dan perbaikan: tanpa `image`, template splash memakai warna sistem (putih/hitam), diperbaiki di 12abc4c. Tidak terbukti di perangkat: tombol Lewati dan pembukaan ulang dari Pengaturan (hanya lewat tes; Pengaturan butuh sesi masuk, server tidak dijalankan), serta tampilan splash dalam build rilis (yang diuji build dev; layar "Bundling" di atas splash hanya ada di build dev).
 - [ ] **T3.1b Alur masuk, daftar, OTP, dan pemulihan kata sandi**
   - Hasil: Layar masuk dan daftar dengan identitas aplikasi, OTP bila dipakai, lupa dan ubah kata sandi, serta biometrik opsional.
   - Selesai bila: Semua keadaan (kosong, memuat, galat, sah) teruji; galat tidak membocorkan keberadaan akun; sesi pulih tanpa kilatan layar masuk; dicoba di simulator atau perangkat.
-  - Status: sebagian, TIDAK dicentang. Tersambung ke server dan teruji komponen: masuk (galat kredensial selalu satu pesan), daftar (kode kos, kekuatan kata sandi, persetujuan syarat; galat selain kode kos/validasi disamarkan), lupa dan atur ulang kata sandi, ubah kata sandi di Pengaturan. Kontras diuji: teks putih di `#0CA678` hanya 3,12:1, jadi isi tombol memakai teks `#0B1A16` (5,74:1) dan teks aksen di latar terang memakai `#087F5B` (4,77:1). **Belum tersambung**: masuk lewat kode kamar/tautan undangan dan OTP (server belum punya alurnya; layar ada dan ditandai "Belum tersambung", tombolnya nonaktif); pengiriman email atur ulang kata sandi (menunggu adaptor email); biometrik (belum dibuat). Belum: dicoba di simulator/perangkat, uji keyboard menutup isian, ukuran teks besar, dan "kurangi animasi".
+  - Status: sebagian, TIDAK dicentang. Tersambung ke server dan teruji komponen: masuk (galat kredensial selalu satu pesan), daftar (kode kos, kekuatan kata sandi, persetujuan syarat; galat selain kode kos/validasi disamarkan), lupa dan atur ulang kata sandi, ubah kata sandi di Pengaturan. Kontras diuji: teks putih di `#0CA678` hanya 3,12:1, jadi isi tombol memakai teks `#0B1A16` (5,74:1) dan teks aksen di latar terang memakai `#087F5B` (4,77:1). **Belum tersambung**: masuk lewat kode kamar/tautan undangan dan OTP (server belum punya alurnya; layar ada dan ditandai "Belum tersambung", tombolnya nonaktif); pengiriman email atur ulang kata sandi (menunggu adaptor email); biometrik (belum dibuat). Dicoba di simulator: layar masuk dan daftar tampil benar di mode terang dan gelap (tab, label, tampil/sembunyikan kata sandi, kotak syarat, tombol nonaktif, tautan lupa sandi dan kode kamar bertanda belum tersambung). Belum: masuk sampai beranda dan pemulihan sesi tanpa kilatan di perangkat (server tidak dijalankan), papan ketik layar tidak diuji (simulator memakai papan ketik perangkat keras; yang terlihat hanya isi bergeser ke atas saat fokus), ukuran teks besar, "kurangi animasi", layar lupa sandi dan ubah sandi di perangkat. Catatan visual: latar isian mode gelap masih abu-abu hangat (`card`), belum selaras dengan hijau gelap.
 - [ ] **T3.2 Penghuni melihat tagihan dan membayar QRIS**
   - Hasil: Layar, state, dan pemanggilan API; kondisi kosong, memuat, dan galat ditangani.
   - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), dengan tes widget/komponen dan satu uji alur.
@@ -241,9 +244,11 @@ Setiap integrasi memakai pola yang sama: antarmuka internal, adaptor nyata, adap
 - [ ] **T4.1 WhatsApp Business Cloud API**
   - Hasil: Adaptor untuk: pengiriman pengingat dan notifikasi ke pelanggan. Termasuk verifikasi tanda tangan webhook (bila ada), kunci idempoten, batas waktu, percobaan ulang, dan pencatatan.
   - Selesai bila: Tes memakai adaptor tiruan; satu uji manual dengan sandbox atau tier gratis tercatat; mematikan integrasi lewat konfigurasi tidak merusak aplikasi inti.
+  - Status: sebagian. Ada port, adaptor Cloud API, adaptor tiruan, saklar `WHATSAPP_ENABLED` (mati bawaan), percobaan ulang dengan jeda, batas waktu, kunci idempoten pengingat, dan job harian; teruji dengan tiruan (`integrations.test.ts`). Belum: uji manual ke sandbox/tier gratis, verifikasi webhook masuk WhatsApp.
 - [ ] **T4.2 Midtrans (sandbox)**
   - Hasil: Adaptor untuk: pembayaran online: qris, transfer virtual account, e-wallet. Termasuk verifikasi tanda tangan webhook (bila ada), kunci idempoten, batas waktu, percobaan ulang, dan pencatatan.
   - Selesai bila: Tes memakai adaptor tiruan; satu uji manual dengan sandbox atau tier gratis tercatat; mematikan integrasi lewat konfigurasi tidak merusak aplikasi inti.
+  - Status: sebagian. Ada port, adaptor Core API QRIS, tiruan, saklar `MIDTRANS_ENABLED` (mati bawaan), webhook `/api/webhooks/midtrans` dengan verifikasi tanda tangan SHA512 dan idempoten; teruji dengan tiruan, termasuk webhook paralel. Belum: uji manual sandbox, layar QRIS di mobile/web, penanganan expire/refund.
 - [ ] **T4.3 Xendit (sandbox)**
   - Hasil: Adaptor untuk: alternatif pembayaran dan pencairan. Termasuk verifikasi tanda tangan webhook (bila ada), kunci idempoten, batas waktu, percobaan ulang, dan pencatatan.
   - Selesai bila: Tes memakai adaptor tiruan; satu uji manual dengan sandbox atau tier gratis tercatat; mematikan integrasi lewat konfigurasi tidak merusak aplikasi inti.

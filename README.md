@@ -193,6 +193,8 @@ Proven by repeatable tests (`pnpm test`: shared 5, web 179, mobile 28; `pnpm che
 - Rooms, tenants, contracts and deposit, monthly invoices (created exactly once per room per month even when the job runs twice or concurrently), manual payments with proof and confirmation, tickets, announcements.
 - Mobile session logic (restore after reopening, token rotation, logout) and theme logic; launch flow (splash, onboarding once, sign-in, home), auth/onboarding screens (component tests with a stubbed renderer), password strength and accent contrast.
 
+Added after the MVP (API and tests only, no web or mobile screens yet): late fees with owner-approved waivers, meter-based electricity/water billing, expenses and profit per room, and integration adapters with fakes and kill switches (WhatsApp reminders, Midtrans QRIS webhook with signature check and idempotency). Real WhatsApp/Midtrans calls were never made.
+
 Not done or not verified:
 
 - Web UI pages exist but are not covered by browser (Playwright) tests; only the HTTP/API layer is tested. UI was smoke-tested only by starting the server (login page renders, protected routes redirect).
