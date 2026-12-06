@@ -205,6 +205,12 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Hasil: Navigasi, tema terang/gelap/ikut perangkat di Pengaturan, penyimpanan token aman, klien API dari kontrak.
   - Selesai bila: Masuk, keluar, dan kembali membuka aplikasi mempertahankan sesi; tema tersimpan.
   - Status: sebagian. Ada: navigasi (expo-router), tema terang/gelap/ikut perangkat tersimpan (AsyncStorage), token di SecureStore, klien tRPC bertipe dengan pembaruan token otomatis; logika sesi dan tema diuji (`mobile/src/**/*.test.ts`), bundel Metro sukses. Belum: dijalankan di simulator/perangkat, jadi "kembali membuka aplikasi mempertahankan sesi" baru terbukti pada logika, bukan pada perangkat.
+- [ ] **T3.1a Splash dan layar perkenalan**
+  - Hasil: Splash bermerek dan 3 slide perkenalan (lihat [autentikasi-mobile.md](autentikasi-mobile.md)), dengan Lewati, Mulai, dan pembukaan ulang dari Pengaturan.
+  - Selesai bila: Perkenalan hanya tampil pada pembukaan pertama; splash tidak berkedip putih pada mode gelap; tes komponen dan uji alur lulus; dicoba di simulator atau perangkat.
+- [ ] **T3.1b Alur masuk, daftar, OTP, dan pemulihan kata sandi**
+  - Hasil: Layar masuk dan daftar dengan identitas aplikasi, OTP bila dipakai, lupa dan ubah kata sandi, serta biometrik opsional.
+  - Selesai bila: Semua keadaan (kosong, memuat, galat, sah) teruji; galat tidak membocorkan keberadaan akun; sesi pulih tanpa kilatan layar masuk; dicoba di simulator atau perangkat.
 - [ ] **T3.2 Penghuni melihat tagihan dan membayar QRIS**
   - Hasil: Layar, state, dan pemanggilan API; kondisi kosong, memuat, dan galat ditangani.
   - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), dengan tes widget/komponen dan satu uji alur.

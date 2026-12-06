@@ -31,3 +31,4 @@ Tagihan terakhir dan kontrak tersimpan; tiket baru mengantre bila sinyal hilang.
 - Teks antarmuka berbahasa Indonesia; teks dipisahkan dari kode agar bisa diterjemahkan.
 - Akses: ukuran sentuh minimal 44 pt, kontras cukup, dan label untuk pembaca layar.
 - Versi minimum OS dan perangkat uji ditulis di README saat rilis pertama.
+- Splash, perkenalan, dan alur masuk mengikuti [autentikasi-mobile.md](autentikasi-mobile.md).
