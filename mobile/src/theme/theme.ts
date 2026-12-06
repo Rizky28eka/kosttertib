@@ -1,6 +1,22 @@
+export type Palette = {
+  bg: string;
+  card: string;
+  text: string;
+  muted: string;
+  line: string;
+  brand: string;
+  brandText: string;
+  danger: string;
+  warn: string;
+  accent: string;
+  onAccent: string;
+  accentText: string;
+  authBg: string;
+  authMuted: string;
+};
 export type ThemeMode = "system" | "light" | "dark";
 
-export const palettes = {
+export const palettes: Record<"light" | "dark", Palette> = {
   light: {
     bg: "#f7f6f2",
     card: "#ffffff",
@@ -11,6 +27,13 @@ export const palettes = {
     brandText: "#ffffff",
     danger: "#9b1c1c",
     warn: "#92400e",
+    // Identitas KostTertib (docs/autentikasi-mobile.md). Teks putih di atas #0CA678 hanya 3,12:1,
+    // jadi isi tombol memakai teks gelap (5,74:1); teks aksen di latar terang memakai #087F5B (4,77:1).
+    accent: "#0CA678",
+    onAccent: "#0B1A16",
+    accentText: "#087F5B",
+    authBg: "#F4FBF8",
+    authMuted: "#5B6F67",
   },
   dark: {
     bg: "#151512",
@@ -22,9 +45,13 @@ export const palettes = {
     brandText: "#052e16",
     danger: "#f87171",
     warn: "#fbbf24",
+    accent: "#0CA678",
+    onAccent: "#0B1A16",
+    accentText: "#0CA678",
+    authBg: "#0B1A16",
+    authMuted: "#A3B8B0",
   },
 };
-export type Palette = typeof palettes.light;
 
 export function resolveTheme(
   mode: ThemeMode,

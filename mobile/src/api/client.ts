@@ -53,6 +53,27 @@ export async function signIn(email: string, password: string) {
   return r.user;
 }
 
+export async function registerAccount(input: {
+  orgSlug: string;
+  name: string;
+  email: string;
+  password: string;
+}) {
+  await publicClient.auth.register.mutate(input);
+}
+
+export async function requestPasswordReset(email: string) {
+  await publicClient.auth.requestPasswordReset.mutate({ email });
+}
+
+export async function resetPassword(token: string, next: string) {
+  await publicClient.auth.resetPassword.mutate({ token, next });
+}
+
+export async function changePassword(current: string, next: string) {
+  await api.auth.changePassword.mutate({ current, next });
+}
+
 export async function signOut() {
   try {
     await api.auth.logout.mutate();

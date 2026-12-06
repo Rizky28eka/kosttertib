@@ -1,5 +1,4 @@
-import { Redirect } from "expo-router";
-
+// Tujuan awal ditentukan oleh Gate di _layout (splash menunggu sesi dan penanda perkenalan).
 export default function Index() {
-  return <Redirect href="/(tabs)/tagihan" />;
+  return null;
 }

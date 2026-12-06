@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
 import { signOut } from "../../src/api/client";
+import { onboarding } from "../../src/onboarding/storage";
 import type { ThemeMode } from "../../src/theme/theme";
 import { useTheme } from "../../src/theme/ThemeProvider";
 import { Body, Button } from "../../src/ui/components";
@@ -27,7 +28,21 @@ export default function Pengaturan() {
           secondary={m.mode !== mode}
         />
       ))}
-      <View style={{ height: 16 }} />
+      <View style={{ height: 8 }} />
+      <Button
+        title={t.settings.changePassword}
+        onPress={() => router.push("/ubah-sandi")}
+        secondary
+      />
+      <Button
+        title={t.onboarding.replay}
+        onPress={async () => {
+          await onboarding.reset();
+          router.push("/onboarding");
+        }}
+        secondary
+      />
+      <View style={{ height: 8 }} />
       <Button
         title={t.settings.logout}
         onPress={async () => {
