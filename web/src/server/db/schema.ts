@@ -1,0 +1,340 @@
+import { sql } from "drizzle-orm";
+import {
+  bigserial,
+  boolean,
+  char,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+export const roleEnum = pgEnum("role", ["owner", "manager", "technician", "tenant", "prospect"]);
+export const roomStatusEnum = pgEnum("room_status", ["available", "occupied", "maintenance"]);
+export const contractStatusEnum = pgEnum("contract_status", ["active", "ended"]);
+export const depositStatusEnum = pgEnum("deposit_status", ["held", "returned", "forfeited"]);
+export const invoiceStatusEnum = pgEnum("invoice_status", ["unpaid", "paid", "cancelled"]);
+export const paymentStatusEnum = pgEnum("payment_status", ["pending", "confirmed", "rejected"]);
+export const paymentMethodEnum = pgEnum("payment_method", ["transfer", "cash"]);
+export const ticketStatusEnum = pgEnum("ticket_status", ["open", "in_progress", "done"]);
+export const ticketCategoryEnum = pgEnum("ticket_category", [
+  "water",
+  "electric",
+  "furniture",
+  "internet",
+  "cleanliness",
+  "other",
+]);
+export const announcementKindEnum = pgEnum("announcement_kind", ["announcement", "rule"]);
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const organizations = pgTable("organizations", {
+  id: id(),
+  name: varchar("name", { length: 120 }).notNull(),
+  /** Kode kos untuk pendaftaran calon penghuni. */
+  slug: varchar("slug", { length: 60 }).notNull().unique(),
+  createdAt: createdAt(),
+});
+
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    email: varchar("email", { length: 200 }).notNull().unique(),
+    name: varchar("name", { length: 120 }).notNull(),
+    passwordHash: text("password_hash").notNull(),
+    role: roleEnum("role").notNull().default("prospect"),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("users_org_idx").on(t.orgId)],
+);
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accessHash: char("access_hash", { length: 64 }).notNull().unique(),
+    refreshHash: char("refresh_hash", { length: 64 }).notNull().unique(),
+    accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }).notNull(),
+    refreshExpiresAt: timestamp("refresh_expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+export const passwordResets = pgTable("password_resets", {
+  id: id(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: char("token_hash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+export const loginAttempts = pgTable(
+  "login_attempts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    email: varchar("email", { length: 200 }).notNull(),
+    success: boolean("success").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("login_attempts_email_at_idx").on(t.email, t.at)],
+);
+
+export const properties = pgTable("properties", {
+  id: id(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organizations.id),
+  name: varchar("name", { length: 120 }).notNull(),
+  address: text("address").notNull().default(""),
+  createdAt: createdAt(),
+});
+
+export const rooms = pgTable(
+  "rooms",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => properties.id),
+    number: varchar("number", { length: 20 }).notNull(),
+    type: varchar("type", { length: 60 }).notNull().default("Standar"),
+    priceMonthly: integer("price_monthly").notNull(),
+    facilities: text("facilities")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    status: roomStatusEnum("status").notNull().default("available"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("rooms_property_number_uq").on(t.propertyId, t.number),
+    index("rooms_org_idx").on(t.orgId),
+    check("rooms_price_nonneg", sql`${t.priceMonthly} >= 0`),
+  ],
+);
+
+export const tenants = pgTable(
+  "tenants",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    /** Akun masuk penghuni (opsional; satu akun satu penghuni). */
+    userId: uuid("user_id")
+      .references(() => users.id)
+      .unique(),
+    name: varchar("name", { length: 120 }).notNull(),
+    phone: varchar("phone", { length: 30 }).notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("tenants_org_idx").on(t.orgId)],
+);
+
+export const contracts = pgTable(
+  "contracts",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    endDate: date("end_date", { mode: "string" }).notNull(),
+    /** Tanggal jatuh tempo tiap bulan (1-28). */
+    dueDay: integer("due_day").notNull().default(5),
+    rent: integer("rent").notNull(),
+    electricity: integer("electricity").notNull().default(0),
+    water: integer("water").notNull().default(0),
+    internet: integer("internet").notNull().default(0),
+    deposit: integer("deposit").notNull().default(0),
+    depositStatus: depositStatusEnum("deposit_status").notNull().default("held"),
+    status: contractStatusEnum("status").notNull().default("active"),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Satu kamar hanya boleh punya satu kontrak aktif; begitu pula satu penghuni.
+    uniqueIndex("contracts_one_active_room")
+      .on(t.roomId)
+      .where(sql`${t.status} = 'active'`),
+    uniqueIndex("contracts_one_active_tenant")
+      .on(t.tenantId)
+      .where(sql`${t.status} = 'active'`),
+    index("contracts_org_idx").on(t.orgId),
+    check("contracts_dates", sql`${t.endDate} > ${t.startDate}`),
+    check("contracts_due_day", sql`${t.dueDay} between 1 and 28`),
+    check(
+      "contracts_amounts",
+      sql`${t.rent} >= 0 and ${t.electricity} >= 0 and ${t.water} >= 0 and ${t.internet} >= 0 and ${t.deposit} >= 0`,
+    ),
+  ],
+);
+
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    contractId: uuid("contract_id")
+      .notNull()
+      .references(() => contracts.id),
+    /** "YYYY-MM". */
+    period: char("period", { length: 7 }).notNull(),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    rent: integer("rent").notNull(),
+    electricity: integer("electricity").notNull().default(0),
+    water: integer("water").notNull().default(0),
+    internet: integer("internet").notNull().default(0),
+    total: integer("total").notNull(),
+    status: invoiceStatusEnum("status").notNull().default("unpaid"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Menjamin tagihan bulanan dibuat tepat sekali per kontrak (kamar) per bulan.
+    uniqueIndex("invoices_contract_period_uq").on(t.contractId, t.period),
+    index("invoices_org_period_idx").on(t.orgId, t.period),
+    check("invoices_period_fmt", sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check(
+      "invoices_total",
+      sql`${t.total} = ${t.rent} + ${t.electricity} + ${t.water} + ${t.internet}`,
+    ),
+  ],
+);
+
+export const files = pgTable("files", {
+  id: id(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organizations.id),
+  uploaderId: uuid("uploader_id")
+    .notNull()
+    .references(() => users.id),
+  mime: varchar("mime", { length: 100 }).notNull(),
+  size: integer("size").notNull(),
+  path: text("path").notNull(),
+  createdAt: createdAt(),
+});
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    invoiceId: uuid("invoice_id")
+      .notNull()
+      .references(() => invoices.id),
+    amount: integer("amount").notNull(),
+    method: paymentMethodEnum("method").notNull().default("transfer"),
+    proofFileId: uuid("proof_file_id").references(() => files.id),
+    status: paymentStatusEnum("status").notNull().default("pending"),
+    /** Nominal sama dengan sisa tagihan saat diajukan (pencocokan otomatis). */
+    autoMatched: boolean("auto_matched").notNull().default(false),
+    note: text("note").notNull().default(""),
+    submittedBy: uuid("submitted_by")
+      .notNull()
+      .references(() => users.id),
+    reviewedBy: uuid("reviewed_by").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("payments_invoice_idx").on(t.invoiceId),
+    check("payments_amount_pos", sql`${t.amount} > 0`),
+  ],
+);
+
+export const tickets = pgTable(
+  "tickets",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    roomId: uuid("room_id").references(() => rooms.id),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    assignedTo: uuid("assigned_to").references(() => users.id),
+    title: varchar("title", { length: 160 }).notNull(),
+    description: text("description").notNull().default(""),
+    category: ticketCategoryEnum("category").notNull().default("other"),
+    status: ticketStatusEnum("status").notNull().default("open"),
+    photoFileId: uuid("photo_file_id").references(() => files.id),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("tickets_org_status_idx").on(t.orgId, t.status),
+    index("tickets_assignee_idx").on(t.assignedTo),
+  ],
+);
+
+export const announcements = pgTable("announcements", {
+  id: id(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organizations.id),
+  kind: announcementKindEnum("kind").notNull().default("announcement"),
+  title: varchar("title", { length: 160 }).notNull(),
+  body: text("body").notNull(),
+  pinned: boolean("pinned").notNull().default(false),
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: createdAt(),
+});
+
+/** Append-only: pemicu di basis data menolak UPDATE, DELETE, dan TRUNCATE (lihat migrasi). */
+export const auditLogs = pgTable(
+  "audit_logs",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    actorId: uuid("actor_id").references(() => users.id),
+    action: varchar("action", { length: 80 }).notNull(),
+    entity: varchar("entity", { length: 60 }).notNull(),
+    entityId: varchar("entity_id", { length: 80 }).notNull(),
+    before: jsonb("before"),
+    after: jsonb("after"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("audit_org_at_idx").on(t.orgId, t.at)],
+);

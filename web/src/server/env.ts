@@ -1,0 +1,32 @@
+import { z } from "zod";
+
+const schema = z.object({
+  DATABASE_URL: z
+    .string({ error: "DATABASE_URL wajib diisi (PostgreSQL)" })
+    .min(1, "DATABASE_URL wajib diisi (PostgreSQL)"),
+  AUTH_SECRET: z
+    .string({ error: "AUTH_SECRET wajib diisi (openssl rand -hex 32)" })
+    .min(32, "AUTH_SECRET wajib diisi, minimal 32 karakter (openssl rand -hex 32)"),
+  UPLOAD_DIR: z.string().default("uploads"),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+});
+
+export type Env = z.infer<typeof schema>;
+
+/** Memuat dan memvalidasi variabel lingkungan; melempar galat jelas bila ada yang kurang. */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    const lines = result.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`);
+    throw new Error(
+      `Konfigurasi tidak valid. Periksa .env (lihat .env.example):\n${lines.join("\n")}`,
+    );
+  }
+  return result.data;
+}
+
+let cached: Env | undefined;
+export function env(): Env {
+  cached ??= parseEnv(process.env);
+  return cached;
+}
