@@ -34,3 +34,11 @@ Proyek: **KostTertib** (React Native (Expo) + web). Status: tahap rancangan.
 ## Saat ragu
 
 Berhenti dan tulis pertanyaan di bagian atas `docs/implementasi.md` (bagian "Pertanyaan terbuka") daripada menebak keputusan produk atau keamanan.
+
+## Aturan commit dan push
+
+- Jangan pernah menambahkan trailer `Co-Authored-By` untuk AI (Claude atau lainnya) maupun baris "Generated with ..." di pesan commit, PR, atau berkas.
+- Commit dan push langsung ke `main`; tidak memakai pull request. Jalankan `git pull --rebase` sebelum push.
+- Commit kecil dan bermakna, pesan berbahasa Indonesia bergaya konvensional (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+- Push hanya bila tes lokal lulus, lalu pastikan CI di `main` hijau; bila merah, perbaiki sebelum lanjut.
+- Satu repo dikerjakan satu agen pada satu waktu; komit hanya berkas yang Anda ubah.
