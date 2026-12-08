@@ -77,8 +77,8 @@ Rencana ini ditulis agar bisa dikerjakan **secara manual** atau oleh **agen lain
   - Selesai bila: Tes memastikan aksi sensitif tercatat dan tidak ada jalur untuk mengubah log.
   - Bukti: `schema.test.ts` (pemicu menolak UPDATE/DELETE/TRUNCATE) dan `flows.test.ts` (aksi tercatat; tak ada prosedur API pengubah log). Pemilik dengan hak superuser basis data tentu tetap bisa menghapus pemicu; itu di luar aplikasi.
 - [ ] **T1.5 Kontrak API**
-  - Hasil: Spesifikasi API (OpenAPI) yang dihasilkan atau diverifikasi dari kode, dipakai web dan mobile.
-  - Selesai bila: Klien web dan mobile memakai tipe yang dibangkitkan dari spesifikasi, bukan ditulis tangan.
+  - Hasil: Kontrak API berupa tipe router tRPC (`AppRouter`) yang dipakai web dan mobile (keputusan pemilik 2026-12-08, opsi (a); tanpa OpenAPI).
+  - Selesai bila: Klien web dan mobile memakai tipe yang diturunkan dari router, bukan ditulis tangan, dan ketidakcocokan menggagalkan pemeriksaan tipe.
   - Status: belum dikerjakan. Klien web dan mobile memakai tipe yang disimpulkan dari router tRPC (`AppRouter`; terbukti tsc mobile memeriksa panggilan API), bukan OpenAPI. Lihat Pertanyaan terbuka.
 
 ## Fase 2: fitur inti
@@ -141,19 +141,19 @@ Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan den
   - Aturan bisnis & kasus tepi: `Pengelola` dapat mengajukan keringanan, tetapi hanya `Pemilik` yang boleh menyetujui/menolak dan tidak boleh menyetujui pengajuannya sendiri (`403`/`409`); keringanan yang disetujui mengurangi sisa tagihan dan melunasi otomatis jika sisa == 0; perubahan aturan dan persetujuan masuk log audit.
   - Selesai bila: Denda keterlambatan terhitung otomatis sesuai batas maksimum, pengajuan dan persetujuan keringanan berjalan sesuai pemisahan wewenang, dan tampil di web.
   - Uji: Tes integrasi `finance.test.ts` (kalkulasi denda dengan batas, pengajuan oleh pengelola, penolakan self-approval, pelunasan oleh keringanan) serta uji alur web.
-  - Bukti: `web/src/server/finance.test.ts` (denda per hari dengan batas, deterministik; pengajuan oleh pengelola, persetujuan oleh pemilik, tidak ada persetujuan sendiri; keringanan melunasi sisa). Hanya API dan tes; belum ada halaman web. Aturan denda per organisasi (pemilik), bukan per kontrak.
+  - Bukti: `web/src/server/finance.test.ts` (denda per hari dengan batas, deterministik; pengajuan oleh pengelola, persetujuan oleh pemilik, tidak ada persetujuan sendiri; keringanan melunasi sisa). Halaman web `/finance` (ditambahkan di 6c3a0fa); belum ada tes browser. Aturan denda per organisasi (pemilik), bukan per kontrak.
 - [x] **T2b.4 Pembacaan meter listrik dan air per kamar untuk tagihan variabel**
   - Scope teknis: Tabel `utility_meters` dan `meter_readings` (`room_id`, `utility_type` enum `electricity|water`, `period_month`, `reading_value`, `photo_url`, `recorded_by`, indeks unik `(room_id, utility_type, period_month)`); integrasi ke generator tagihan `invoicing` (`(akhir - awal) * tarif`); router tRPC `meter.*` (`recordReading`, `listByRoom`); form input meter di web dan mobile (`Pengelola`/`Teknisi`).
   - Aturan bisnis & kasus tepi: Angka meter baru tidak boleh lebih kecil dari pembacaan periode sebelumnya (`400`/`409`); jika belum ada pembacaan pada periode penagihan, sistem jatuh ke nominal tetap kontrak (fallback); satu periode hanya memiliki satu bacaan sah per utilitas per kamar.
   - Selesai bila: Pengelola mencatat meter bulanan, selisih pemakaian otomatis masuk komponen tagihan variabel (atau fallback ke nominal tetap jika kosong), dan terlindungi dari angka mundur.
   - Uji: Tes integrasi `finance.test.ts` (selisih x tarif, fallback tarif tetap, penolakan angka turun, isolasi organisasi) dan uji alur input meter web/mobile.
-  - Bukti: `finance.test.ts` (selisih meter x tarif masuk tagihan, fallback ke nominal tetap, angka tidak boleh turun, isolasi). Hanya API; belum ada halaman web atau tampilan mobile.
+  - Bukti: `finance.test.ts` (selisih meter x tarif masuk tagihan, fallback ke nominal tetap, angka tidak boleh turun, isolasi). Halaman web `/meters` (6c3a0fa); belum ada tes browser maupun tampilan mobile.
 - [x] **T2b.5 Pencatatan pengeluaran dan laba per kamar**
   - Scope teknis: Tabel `expenses` (`property_id`, `room_id` nullable untuk biaya bersama, `category`, `amount`, `incurred_at`, `receipt_url`, `created_by`); router tRPC `finance.*` (`recordExpense`, `roomProfitReport`); kalkulasi laba per kamar = pemasukan terkonfirmasi - biaya langsung kamar - alokasi rata biaya bersama properti; halaman web buku kas pengeluaran dan laporan laba per kamar.
   - Aturan bisnis & kasus tepi: Laporan laba per kamar hanya dapat diakses `Pemilik` (`403` untuk `Pengelola`/`Teknisi`/`Penghuni`); pembagian biaya bersama memakai pembulatan ke bawah (integer rupiah) agar tidak melampaui total; mutasi pengeluaran dicatat di log audit.
   - Selesai bila: Pengeluaran langsung dan bersama tercatat, serta laporan laba rugi per kamar dapat dilihat pemilik di web dengan angka akurat dan terisolasi per organisasi.
   - Uji: Tes integrasi `finance.test.ts` (kalkulasi laba langsung + bersama, pembulatan, pembatasan akses `Pemilik`) dan uji komponen laporan web.
-  - Bukti: `finance.test.ts` (laba per kamar = pemasukan terkonfirmasi - biaya langsung - bagian biaya bersama; laporan hanya pemilik). Biaya bersama dibagi rata, sisa bulat dibuang. Hanya API.
+  - Bukti: `finance.test.ts` (laba per kamar = pemasukan terkonfirmasi - biaya langsung - bagian biaya bersama; laporan hanya pemilik). Biaya bersama dibagi rata, sisa bulat dibuang. Halaman web `/expenses` (6c3a0fa); belum ada tes browser.
 - [ ] **T2b.6 Serah terima kamar dengan daftar periksa dan foto (masuk dan keluar)**
   - Scope teknis: Tabel `handovers` dan `handover_items` (`contract_id`, `type` enum `checkin|checkout`, `checklist` JSONB kondisi item, `photo_urls` JSONB, `deduction_amount`, `signed_at`); router tRPC `handover.*` (`create`, `submitChecklist`, `confirm`); form serah terima berfoto di web dan mobile (`Pengelola` dan `Penghuni`).
   - Aturan bisnis & kasus tepi: Serah terima `checkout` membandingkan kondisi terhadap `checkin` untuk menghitung potongan deposit yang sah; potongan deposit > `deposit_amount` ditolak (`400`); foto bukti wajib minimal 1 untuk item bertanda rusak.
