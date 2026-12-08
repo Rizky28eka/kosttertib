@@ -16,6 +16,7 @@ login terhadap situs produksi.
 | S6 | Permintaan bercookie dari subdomain lain diterima | Sedang | Pemeriksaan `Origin` pada tRPC, unggah, ekspor data | `security.test.ts` |
 | S7 | Refresh token dan token atur ulang bisa dipakai dua kali bila bersamaan | Rendah | Klaim atomik | `security.test.ts` |
 | S8 | Unggahan web di atas 1 MB membuat galat server | Sedang (keandalan) | Batas 6 MB | uji browser |
+| S9 | Skrip cadangan dan pemulihan memberi kata sandi basis data sebagai argumen proses | Sedang (server bersama) | `pg-url.sh` memindahkannya ke `PGPASSWORD` | uji pemisah dan gladi dengan URL bersandi; **belum dirilis** |
 
 ## Diperiksa, tidak ditemukan masalah
 
@@ -48,4 +49,4 @@ aplikasi dalam 24 jam saat diperiksa.
 | 20 pembaruan paket tertunda di server | Sedang | `unattended-upgrades` aktif |
 | MASVS (mobile) | Belum diperiksa | Aplikasi mobile belum dirilis |
 
-**Status T6.1: belum dicentang**: temuan SSH server (tinggi) masih terbuka, MASVS belum diperiksa, dan perbaikan belum dirilis.
+**Status T6.1: belum dicentang**: temuan SSH server (tinggi) masih terbuka, MASVS belum diperiksa, S1-S8 sudah dirilis (`c137a74`); S9 belum.

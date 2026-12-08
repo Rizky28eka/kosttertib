@@ -4,11 +4,13 @@ set -euo pipefail
 umask 077
 APP_ROOT="${APP_ROOT:-/srv/kosttertib}"
 set -a; . "${ENV_FILE:-$APP_ROOT/shared/.env}"; set +a
+. "$(cd "$(dirname "$0")" && pwd)/pg-url.sh"
+pg_split "$DATABASE_URL"
 out="$APP_ROOT/backups"
 stamp="$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$out"
 
-pg_dump --format=custom --no-owner --file="$out/db-$stamp.dump.part" "$DATABASE_URL"
+pg_dump --format=custom --no-owner --file="$out/db-$stamp.dump.part" "$PG_URL"
 mv "$out/db-$stamp.dump.part" "$out/db-$stamp.dump"
 echo "$out/db-$stamp.dump"
 

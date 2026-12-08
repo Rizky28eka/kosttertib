@@ -369,11 +369,11 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 - [ ] **T6.3 Cadangan dan pemulihan**
   - Hasil: Cadangan basis data terjadwal dan prosedur pemulihan tertulis.
   - Selesai bila: Pemulihan ke basis data kosong dicoba dan berhasil.
-  - Status (2026-12-08): sebagian, TIDAK dicentang. `deploy/backup.sh`, `deploy/restore.sh`, dan timer systemd ada; prosedur di [deploy/README.md](../deploy/README.md). Pemulihan ke basis data kosong dicoba lokal (data dan riwayat migrasi kembali; basis data berisi dan berkas rusak ditolak). Timer cadangan aktif di server (02:00 WIB) dan satu cadangan lewat layanannya sukses. Belum: salinan di luar server dan uji pemulihan dari cadangan server.
+  - Status (2026-12-08): sebagian, TIDAK dicentang. `deploy/backup.sh`, `deploy/restore.sh`, dan timer systemd ada; prosedur di [deploy/README.md](../deploy/README.md). Pemulihan ke basis data kosong dicoba lokal (data dan riwayat migrasi kembali; basis data berisi dan berkas rusak ditolak). Timer cadangan aktif di server (02:00 WIB) dan satu cadangan lewat layanannya sukses. Uji pemulihan dari cadangan server lulus (2026-12-08) ke basis data sementara yang lalu dibuang; saat itu basis data produksi masih kosong, jadi ulangi setelah ada data. `rclone` terpasang. Belum: tujuan salinan di luar server.
 - [ ] **T6.4 Observabilitas**
   - Hasil: Log terstruktur, pelacakan galat, dan pemeriksaan kesehatan (health check).
   - Selesai bila: Galat sengaja memunculkan peringatan yang bisa ditelusuri ke permintaannya.
-  - Status (2026-12-08): sebagian. `deploy/monitor.sh` + timer (digladi lokal: gagal, pulih, kanal mati) dan `.github/workflows/pantau.yml`. Belum: dipasang di server, kanal peringatan, pelacakan galat dengan ID permintaan.
+  - Status (2026-12-08): sebagian. `deploy/monitor.sh` + timer (digladi lokal: gagal, pulih, kanal mati) dan `.github/workflows/pantau.yml`. Dipasang di server (2026-12-08, tiap 5 menit); simulasi gangguan terdeteksi. Belum: kanal peringatan (peringatan hanya di journal), pelacakan galat dengan ID permintaan.
 
 - [ ] **T6.5 Performa dan aksesibilitas**
   - Hasil: Anggaran performa (waktu muat, ukuran) dan pemeriksaan aksesibilitas web dan mobile.

@@ -69,7 +69,7 @@ dan salin `/srv/kosttertib/backups` ke luar server.
 
 ## Cadangan di luar server
 
-1. Pasang `gpg` dan `rclone`; buat tujuan di server lain atau layanan objek (R2, S3, SFTP):
+1. `gpg` dan `rclone` sudah terpasang di server saat ini; buat tujuan di server lain atau layanan objek (R2, S3, SFTP):
    `sudo -u kosttertib -H rclone config`.
 2. Buat sandi enkripsi dan **simpan salinannya di luar server** (tanpa sandi cadangan tidak bisa dibuka):
    `openssl rand -base64 32 > /srv/kosttertib/shared/backup.sandi`, lalu `chmod 600`.

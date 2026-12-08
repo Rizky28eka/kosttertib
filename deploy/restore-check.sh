@@ -34,10 +34,16 @@ plain() { # berkas -> jalur berkas terbuka
 pass="${3:-${BACKUP_PASSPHRASE_FILE:-}}"
 dump="$(plain "$1")"
 
+. "$here/pg-url.sh"
+pg_split "$DATABASE_URL"
+live="$PG_URL"
+pg_split "$target"
+scratch="$PG_URL"
+
 $CREATE_DB "$name"; created=1
 "$here/restore.sh" "$dump" "$target"
 for t in organizations users rooms contracts invoices payments files audit_logs; do
-  echo "$t: pulih=$(psql "$target" -Atc "select count(*) from $t") aktif=$(psql "$DATABASE_URL" -Atc "select count(*) from $t")"
+  echo "$t: pulih=$(psql "$scratch" -Atc "select count(*) from $t") aktif=$(psql "$live" -Atc "select count(*) from $t")"
 done
 
 if [ -n "${2:-}" ]; then
@@ -48,7 +54,7 @@ if [ -n "${2:-}" ]; then
     [ -n "$path" ] || continue
     total=$((total + 1))
     [ -f "$work/uploads/${path#"$UPLOAD_DIR"/}" ] || missing=$((missing + 1))
-  done < <(psql "$target" -Atc "select path from files")
+  done < <(psql "$scratch" -Atc "select path from files")
   echo "berkas dirujuk basis data: $total, tidak ada di arsip: $missing"
   [ "$missing" -eq 0 ] || { echo "UJI GAGAL: arsip unggahan tidak lengkap" >&2; exit 1; }
 fi

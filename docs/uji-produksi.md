@@ -16,6 +16,8 @@ email uji milik Anda dan nama organisasi "UJI - hapus nanti"; jangan memakai aku
 | 9 | "Data saya" lalu unduh data | Berkas JSON terunduh |
 | 10 | "Data saya" lalu hapus akun uji | Keluar; tidak bisa masuk lagi |
 
+Rilis yang diuji: `c137a74`. Langkah 6-8 menunggu SMTP.
+
 Catat tanggal dan hasil tiap langkah di sini.
 
 | Tanggal | Penguji | Hasil |
