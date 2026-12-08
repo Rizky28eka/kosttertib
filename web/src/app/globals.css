@@ -346,3 +346,25 @@ article h3 {
   margin: 0 0 10px;
   font-size: 1rem;
 }
+pre.document {
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+/* Sidik digital 64 karakter dan nama panjang tidak boleh melebarkan halaman ponsel. */
+article {
+  overflow-wrap: anywhere;
+}
+article form.grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+}
+input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+}

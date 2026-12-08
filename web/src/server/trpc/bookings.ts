@@ -14,6 +14,7 @@ import {
 import { audit } from "../audit";
 import type { Db } from "../db/client";
 import { expireBookings, OPEN_STATUSES } from "../services/bookings";
+import { pendingAgreementFor } from "../services/agreements";
 import { badRequest, conflict, mapDbError, notFound } from "./helpers";
 
 const idInput = z.object({ id: z.string().uuid() });
@@ -72,7 +73,8 @@ export const bookingsRouter = router({
             .where(and(eq(rooms.id, input.roomId), eq(rooms.orgId, orgId)))
             .for("update");
           if (!room) notFound("Kamar");
-          if (room.status !== "available") conflict("Kamar tidak tersedia");
+          if (room.status !== "available" || (await pendingAgreementFor(tx, room.id)))
+            conflict("Kamar tidak tersedia");
           const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId));
           const [b] = await tx
             .insert(roomBookings)

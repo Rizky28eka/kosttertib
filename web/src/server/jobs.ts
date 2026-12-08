@@ -5,6 +5,7 @@ import { sendOverdueReminders } from "./services/reminders";
 import { getWhatsApp, type WhatsAppPort } from "./integrations/whatsapp";
 import { beat, HEARTBEAT_MS } from "./services/health";
 import { expireBookings } from "./services/bookings";
+import { renewContracts } from "./services/renewals";
 
 export const MONTHLY_INVOICE_QUEUE = "generate-monthly-invoices";
 export const DAILY_QUEUE = "daily-overdue";
@@ -16,9 +17,10 @@ const todayJakarta = (now: Date) =>
 /** Harian: hitung denda lalu kirim pengingat (bila WhatsApp aktif). Idempoten. */
 export async function runDailyJob(db: Db, now = new Date(), wa: WhatsAppPort = getWhatsApp()) {
   const today = todayJakarta(now);
+  const renewals = await renewContracts(db, today);
   const fees = await applyLateFees(db, today);
   const reminders = await sendOverdueReminders(db, wa, today);
-  return { today, fees, reminders };
+  return { today, renewals, fees, reminders };
 }
 
 /**

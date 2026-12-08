@@ -13,6 +13,7 @@ import { audit } from "../audit";
 import { hashPassword } from "../lib-crypto";
 import { badRequest, conflict, mapDbError, notFound, tenantIdOf } from "./helpers";
 import { openBookingFor } from "../services/bookings";
+import { pendingAgreementFor } from "../services/agreements";
 
 export const tenantsRouter = router({
   list: permit("tenant.list").query(async ({ ctx }) => {
@@ -124,6 +125,8 @@ export const contractsRouter = router({
       if (!tenant) notFound("Penghuni");
       if (room.status !== "available")
         conflict("Kamar tidak tersedia (sudah terisi atau dalam perbaikan)");
+      if (await pendingAgreementFor(ctx.db, room.id))
+        conflict("Kamar punya draf kontrak yang menunggu tanda tangan");
       if (await openBookingFor(ctx.db, room.id))
         conflict("Kamar sedang dipesan calon penghuni; proses lewat menu Pemesanan");
       try {

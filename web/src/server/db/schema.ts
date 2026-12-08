@@ -237,6 +237,11 @@ export const contracts = pgTable(
     status: contractStatusEnum("status").notNull().default("active"),
     /** Potongan deposit dari serah terima keluar yang disetujui penghuni. */
     depositDeducted: integer("deposit_deducted").notNull().default(0),
+    /** Perpanjangan otomatis: lama satu masa (bulan), tenggang pemberitahuan, dan pengajuan berhenti. */
+    autoRenew: boolean("auto_renew").notNull().default(false),
+    termMonths: integer("term_months").notNull().default(0),
+    renewalNoticeDays: integer("renewal_notice_days").notNull().default(30),
+    stopRequestedAt: timestamp("stop_requested_at", { withTimezone: true }),
     endedAt: timestamp("ended_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -617,4 +622,70 @@ export const waitlistEntries = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("waitlist_property_applicant_uq").on(t.propertyId, t.applicantId)],
+);
+
+export const agreementStatusEnum = pgEnum("agreement_status", ["pending", "signed", "cancelled"]);
+
+/** Draf kontrak digital. Isinya beku; kontrak baru dibuat saat penghuni menandatangani. */
+export const agreements = pgTable(
+  "agreements",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    endDate: date("end_date", { mode: "string" }).notNull(),
+    dueDay: integer("due_day").notNull(),
+    rent: integer("rent").notNull(),
+    electricity: integer("electricity").notNull(),
+    water: integer("water").notNull(),
+    internet: integer("internet").notNull(),
+    deposit: integer("deposit").notNull(),
+    autoRenew: boolean("auto_renew").notNull(),
+    termMonths: integer("term_months").notNull(),
+    renewalNoticeDays: integer("renewal_notice_days").notNull(),
+    templateVersion: varchar("template_version", { length: 20 }).notNull(),
+    documentText: text("document_text").notNull(),
+    documentHash: char("document_hash", { length: 64 }).notNull(),
+    status: agreementStatusEnum("status").notNull().default("pending"),
+    signedName: varchar("signed_name", { length: 120 }),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+    signedFileId: uuid("signed_file_id").references(() => files.id),
+    contractId: uuid("contract_id").references(() => contracts.id),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("agreements_one_pending_room")
+      .on(t.roomId)
+      .where(sql`${t.status} = 'pending'`),
+    uniqueIndex("agreements_one_pending_tenant")
+      .on(t.tenantId)
+      .where(sql`${t.status} = 'pending'`),
+    index("agreements_org_idx").on(t.orgId),
+  ],
+);
+
+/** Satu baris per perpanjangan; kunci unik membuat job aman diulang. */
+export const contractRenewals = pgTable(
+  "contract_renewals",
+  {
+    id: id(),
+    contractId: uuid("contract_id")
+      .notNull()
+      .references(() => contracts.id),
+    previousEndDate: date("previous_end_date", { mode: "string" }).notNull(),
+    newEndDate: date("new_end_date", { mode: "string" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("renewals_contract_previous_uq").on(t.contractId, t.previousEndDate)],
 );

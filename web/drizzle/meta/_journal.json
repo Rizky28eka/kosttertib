@@ -64,6 +64,13 @@
       "when": 1796734235056,
       "tag": "0008_keputusan_uang_muka_dan_potongan",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796734438360,
+      "tag": "0009_kontrak_digital",
+      "breakpoints": true
     }
   ]
 }

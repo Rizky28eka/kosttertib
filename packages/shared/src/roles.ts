@@ -46,6 +46,9 @@ export const ACTIONS = [
   "booking.request",
   "booking.manage",
   "handover.override",
+  "agreement.list",
+  "agreement.manage",
+  "agreement.sign",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -282,6 +285,28 @@ export const PERMISSIONS: Record<Action, Record<Role, Scope>> = {
     manager: "deny",
     technician: "deny",
     tenant: "deny",
+    prospect: "deny",
+  },
+  "agreement.list": {
+    owner: "all",
+    manager: "all",
+    technician: "deny",
+    tenant: "own",
+    prospect: "deny",
+  },
+  "agreement.manage": {
+    owner: "all",
+    manager: "all",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "deny",
+  },
+  // Hanya penghuni yang menandatangani; pengelola tidak boleh atas namanya.
+  "agreement.sign": {
+    owner: "deny",
+    manager: "deny",
+    technician: "deny",
+    tenant: "own",
     prospect: "deny",
   },
 };

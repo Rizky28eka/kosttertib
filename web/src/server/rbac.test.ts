@@ -55,6 +55,15 @@ const CALLS: Record<Action, (c: Caller, w: W) => Promise<unknown>> = {
   "booking.manage": (c) => c.bookings.confirmDp({ id: randomUUID() }),
   "handover.override": (c) =>
     c.handovers.override({ id: randomUUID(), reason: "Alasan untuk uji izin" }),
+  "agreement.list": (c) => c.agreements.list(),
+  "agreement.manage": (c) => c.agreements.cancel({ id: randomUUID() }),
+  "agreement.sign": (c) =>
+    c.agreements.sign({
+      id: randomUUID(),
+      documentHash: "a".repeat(64),
+      fullName: "Nama Uji",
+      password: "rahasia123",
+    }),
 };
 
 const codeOf = (p: Promise<unknown>) =>
