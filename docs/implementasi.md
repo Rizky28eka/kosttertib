@@ -382,7 +382,7 @@ Pilih salah satu. Tulis jawaban di bawah pilihan yang dipilih, lalu subagent aka
 - (a) tRPC bersama: tipe klien dibagi langsung dari router server ke web. Tidak butuh spesifikasi OpenAPI.
 - (b) `trpc-to-openapi`: router tRPC tetap sumber utama, dan spesifikasi OpenAPI dihasilkan darinya untuk klien non-TypeScript.
 
-Jawaban: ___
+Jawaban: (a) tRPC bersama (dipilih pemilik, 2026-12-08)
 ## Risiko pre-mortem (2026-12-08)
 
 Daftar ini bukan tugas dan tidak dicentang. Pemilik meninjau sebelum tindakan.
