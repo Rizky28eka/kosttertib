@@ -374,3 +374,11 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 2. **Penyimpanan unggahan.** Bukti bayar dan foto tiket disimpan di disk lokal (`UPLOAD_DIR`, tidak ikut Git) sampai adaptor R2/S3 (T4.5). Perlu keputusan hosting sebelum produksi.
 3. **Hari jatuh tempo dan denda.** Jatuh tempo dibatasi tanggal 1-28 dan belum ada denda/keringanan (T2b.3). Tagihan bulan pertama tidak diprorata. Perlu konfirmasi aturan bisnis pemilik.
 4. **Versi PostgreSQL.** Dev lokal memakai PostgreSQL 16 (yang terpasang), CI memakai 17 sesuai docs/stack.md. Tidak ada fitur khusus 17 yang dipakai.
+
+## Risiko pre-mortem (2026-12-08)
+
+Daftar ini bukan tugas dan tidak dicentang. Pemilik meninjau sebelum tindakan.
+
+- T1.5 berhenti menunggu keputusan pemilik di pertanyaan terbuka nomor 1: tRPC bersama atau `trpc-to-openapi`. Subagent tidak menebak keputusan arsitektur ini.
+- Klien belum memakai tipe hasil generate, jadi T1.5 belum bisa dicentang.
+- Ada perubahan status T2b.3 sampai T2b.5 yang belum diverifikasi ulang. Tinjau sebelum dianggap selesai.
