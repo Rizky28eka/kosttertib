@@ -1,5 +1,5 @@
 import { can } from "@kosttertib/shared";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,13 +19,21 @@ export default function Beranda() {
   const { data, error, loading, reload } = useAsync(async () => {
     const me = await api.auth.me.query();
     // Hanya minta yang diizinkan untuk peran ini; permintaan lain akan ditolak server.
-    const [invoices, announcements, tickets] = await Promise.all([
+    const [invoices, announcements, tickets, { unread }] = await Promise.all([
       can(me.role, "invoice.list") ? api.invoices.list.query() : [],
       can(me.role, "announcement.list") ? api.announcements.list.query() : [],
       can(me.role, "ticket.list") ? api.tickets.list.query() : [],
+      api.notifications.list.query(),
     ]);
-    return { me, invoices, announcements, tickets };
+    return { me, invoices, announcements, tickets, unread };
   });
+
+  // Jumlah belum dibaca disegarkan setiap kali Beranda dibuka lagi.
+  useFocusEffect(
+    React.useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
 
   if (!data)
     return (
@@ -53,6 +61,8 @@ export default function Beranda() {
       onOpenInvoices={() => router.push("/(tabs)/tagihan")}
       onOpenTickets={() => router.push("/(tabs)/tiket")}
       onOpenAccount={() => router.push("/(tabs)/pengaturan")}
+      unread={data.unread}
+      onOpenNotifications={() => router.push("/notifikasi")}
       refreshing={loading}
       onRefresh={reload}
       topInset={top}

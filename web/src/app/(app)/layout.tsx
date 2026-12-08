@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { can, ROLE_LABEL, type Action } from "@kosttertib/shared";
-import { requireUser } from "@/lib/session";
+import { api, requireUser } from "@/lib/session";
 import { logoutAction } from "../login/actions";
 
 const NAV: { href: string; label: string; action: Action }[] = [
@@ -30,6 +30,8 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser();
+  const { trpc } = await api();
+  const { unread } = await trpc.notifications.list();
   return (
     <>
       <header className="top">
@@ -45,6 +47,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <span className="muted">
           {user.name} ({ROLE_LABEL[user.role]})
         </span>
+        <Link href="/notifications" className="top-link">
+          Notifikasi{unread > 0 && ` (${unread})`}
+        </Link>
         <Link href="/privacy" className="top-link">
           Data saya
         </Link>

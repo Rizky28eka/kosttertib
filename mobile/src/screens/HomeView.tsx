@@ -24,6 +24,8 @@ export type HomeProps = {
   onOpenInvoices: () => void;
   onOpenTickets: () => void;
   onOpenAccount: () => void;
+  unread: number;
+  onOpenNotifications: () => void;
   refreshing: boolean;
   onRefresh: () => void;
   topInset: number;
@@ -77,6 +79,12 @@ export function HomeView(p: HomeProps) {
           <Text style={{ color: colors.text, fontSize: 18, fontWeight: "800" }}>{p.name}</Text>
         </View>
       </View>
+
+      <PillButton
+        title={p.unread > 0 ? `Notifikasi (${p.unread} baru)` : "Notifikasi"}
+        tone="soft"
+        onPress={p.onOpenNotifications}
+      />
 
       {/* Kartu utama: yang paling ditanyakan penghuni adalah berapa dan kapan. */}
       {bills && (

@@ -6,6 +6,7 @@ import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
 import { describe, expect, it } from "vitest";
 import type { AppRouter } from "../../../web/src/server/trpc/app";
+import { routeFor } from "./notifications";
 import { emptyItem, uploadPhotos } from "./handover-form";
 import {
   agreementCards,
@@ -188,5 +189,15 @@ describe.skipIf(!BASE)("integrasi mobile dengan server", () => {
     expect((await prospect.bookings.list.query()).some((b) => b.status === "pending_dp")).toBe(
       true,
     );
+  });
+
+  it("notifikasi: keputusan pembayaran sampai ke penghuni dan bisa ditandai terbaca", async () => {
+    const tenant = await as("penghuni1");
+    const { items, unread } = await tenant.notifications.list.query();
+    expect(unread).toBeGreaterThan(0);
+    const decision = items.find((n) => n.title === "Pembayaran ditolak")!;
+    expect(routeFor(decision.link, "tenant")).toBe("/(tabs)/tagihan");
+    await tenant.notifications.markAllRead.mutate();
+    expect((await tenant.notifications.list.query()).unread).toBe(0);
   });
 });

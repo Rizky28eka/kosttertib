@@ -15,6 +15,8 @@ const base: HomeProps = {
   onOpenInvoices: vi.fn(),
   onOpenTickets: vi.fn(),
   onOpenAccount: vi.fn(),
+  unread: 0,
+  onOpenNotifications: vi.fn(),
   refreshing: false,
   onRefresh: vi.fn(),
   topInset: 0,
