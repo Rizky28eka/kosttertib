@@ -502,6 +502,37 @@ export const expenses = pgTable(
 );
 
 /** Kejadian webhook yang sudah diproses; kunci unik membuat pemrosesan idempoten. */
+/** Satu permintaan bayar online (QRIS). id dipakai sebagai order_id ke penyedia. */
+export const paymentIntents = pgTable(
+  "payment_intents",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    invoiceId: uuid("invoice_id")
+      .notNull()
+      .references(() => invoices.id),
+    provider: varchar("provider", { length: 20 }).notNull(),
+    amount: integer("amount").notNull(),
+    status: varchar("status", { length: 20 }).$type<"pending" | "paid" | "expired">().notNull(),
+    qrString: text("qr_string").notNull(),
+    transactionId: varchar("transaction_id", { length: 100 }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Paling banyak satu transaksi berjalan per tagihan.
+    uniqueIndex("payment_intents_one_pending")
+      .on(t.invoiceId)
+      .where(sql`${t.status} = 'pending'`),
+  ],
+);
+
 export const webhookEvents = pgTable(
   "webhook_events",
   {

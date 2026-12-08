@@ -2,21 +2,25 @@ import { can } from "@kosttertib/shared";
 import { api } from "@/lib/session";
 import { Badge, Empty, ErrorBanner, rp } from "@/lib/ui";
 import { reviewPayment, submitPayment } from "../actions";
+import { createQris, simulateQris } from "./qris";
 
 const LABEL = { pending: "Menunggu", confirmed: "Terkonfirmasi", rejected: "Ditolak" } as const;
 
 export default async function PaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ e?: string }>;
+  searchParams: Promise<{ e?: string; qris?: string; kode?: string }>;
 }) {
-  const { e } = await searchParams;
+  const { e, qris, kode } = await searchParams;
   const { user, trpc } = await api();
   const payments = await trpc.payments.list();
   const unpaid = can(user.role, "payment.submit")
     ? await trpc.invoices.list({ status: "unpaid" })
     : [];
   const review = can(user.role, "payment.review");
+  // Gambar QR untuk penyedia nyata belum dibuat; antarmuka ini hanya untuk simulasi.
+  const simulation =
+    can(user.role, "payment.submit") && (await trpc.payments.onlineMode()) === "simulation";
   return (
     <>
       <h1>Pembayaran</h1>
@@ -57,6 +61,32 @@ export default async function PaymentsPage({
             <input name="note" maxLength={300} />
           </label>
           <button type="submit">Kirim pembayaran</button>
+        </form>
+      )}
+      {simulation && qris && (
+        <form action={simulateQris} className="card">
+          <h2>QRIS simulasi</h2>
+          <p>Bukan kode pembayaran sungguhan. Tidak ada uang yang berpindah.</p>
+          <p>
+            <code>{kode}</code>
+          </p>
+          <input type="hidden" name="id" value={qris} />
+          <button type="submit">Simulasikan pembayaran berhasil</button>
+        </form>
+      )}
+      {simulation && unpaid.length > 0 && (
+        <form action={createQris} className="card grid">
+          <label>
+            Bayar dengan QRIS (simulasi)
+            <select name="invoiceId" required>
+              {unpaid.map(({ invoice: i, roomNumber }) => (
+                <option key={i.id} value={i.id}>
+                  {i.period} kamar {roomNumber}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">Buat kode QRIS</button>
         </form>
       )}
       {payments.length === 0 ? (

@@ -7,6 +7,7 @@ import { useTheme } from "../../src/theme/ThemeProvider";
 import { StateView } from "../../src/ui/components";
 import { Chip, ScreenTitle, Status, Surface } from "../../src/ui/kit";
 import { ProofForm } from "../../src/ui/ProofForm";
+import { QrisSimulation } from "../../src/ui/QrisSimulation";
 import { t } from "../../src/ui/strings";
 import { longDate, monthLabel } from "../../src/ui/summary";
 import { useAsync } from "../../src/ui/useAsync";
@@ -124,7 +125,14 @@ export default function Tagihan() {
                   Bukti sudah dikirim, menunggu pemeriksaan pengelola.
                 </Text>
               ) : (
-                <ProofForm invoiceId={i.id} total={i.total} onSent={() => void pending.reload()} />
+                <>
+                  <QrisSimulation invoiceId={i.id} onPaid={() => void reload()} />
+                  <ProofForm
+                    invoiceId={i.id}
+                    total={i.total}
+                    onSent={() => void pending.reload()}
+                  />
+                </>
               ))}
           </React.Fragment>
         );

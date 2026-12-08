@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { invoices, payments, webhookEvents } from "../db/schema";
+import { invoices, paymentIntents, payments, webhookEvents } from "../db/schema";
 import { audit } from "../audit";
 import { confirmedSum, settle } from "../services/invoicing";
 import { env } from "../env";
@@ -43,7 +43,7 @@ export type WebhookOutcome =
 
 /**
  * Memproses notifikasi Midtrans. Urutan aman: saklar, tanda tangan, kunci idempoten, lalu efek.
- * order_id = id tagihan. Nominal harus sama persis dengan sisa tagihan.
+ * order_id = id transaksi (atau id tagihan). Nominal harus sama persis dengan sisa tagihan.
  */
 export async function handleMidtransNotification(
   db: Db,
@@ -68,7 +68,15 @@ export async function handleMidtransNotification(
       .returning({ id: webhookEvents.id });
     if (ins.length === 0) return { ok: true, result: "duplicate" } as const;
 
-    const [inv] = await tx.select().from(invoices).where(eq(invoices.id, n.order_id)).for("update");
+    const [intent] = await tx
+      .select()
+      .from(paymentIntents)
+      .where(eq(paymentIntents.id, n.order_id));
+    const [inv] = await tx
+      .select()
+      .from(invoices)
+      .where(eq(invoices.id, intent?.invoiceId ?? n.order_id))
+      .for("update");
     if (!inv) return { ok: false, status: 404, error: "Tagihan tidak ditemukan" } as const;
     const amount = Math.round(Number(n.gross_amount));
     const remaining = inv.total - (await confirmedSum(tx, inv.id));
@@ -90,6 +98,11 @@ export async function handleMidtransNotification(
       })
       .returning();
     await settle(tx, inv.id);
+    if (intent)
+      await tx
+        .update(paymentIntents)
+        .set({ status: "paid", paidAt: new Date() })
+        .where(eq(paymentIntents.id, intent.id));
     await audit(tx, {
       orgId: inv.orgId,
       actorId: null,

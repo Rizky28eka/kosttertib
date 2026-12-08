@@ -20,6 +20,11 @@ const schema = z.object({
     .transform((v) => v === "true"),
   MIDTRANS_SERVER_KEY: z.string().optional(),
   MIDTRANS_BASE_URL: z.string().default("https://api.sandbox.midtrans.com"),
+  /** QRIS tiruan untuk sandbox/peragaan: tagihan bisa lunas tanpa uang sungguhan. */
+  PAYMENT_SIMULATION: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   // Masuk sosial (T3.1c): mati secara bawaan. ID klien bukan rahasia, tetap diatur lewat lingkungan.
   GOOGLE_SIGNIN_ENABLED: z
     .enum(["true", "false"])
@@ -50,6 +55,10 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   // `NAMA=` di .env berarti "tidak diisi", bukan teks kosong; tanpa ini nilai bawaan terlewati.
   const filled = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ""));
   const result = schema
+    .refine((e) => !(e.PAYMENT_SIMULATION && e.MIDTRANS_ENABLED), {
+      path: ["PAYMENT_SIMULATION"],
+      message: "Tidak boleh aktif bersama MIDTRANS_ENABLED",
+    })
     .refine((e) => !e.SMTP_HOST || e.MAIL_FROM, {
       path: ["MAIL_FROM"],
       message: "MAIL_FROM wajib diisi bila SMTP_HOST dipakai",
@@ -68,4 +77,9 @@ let cached: Env | undefined;
 export function env(): Env {
   cached ??= parseEnv(process.env);
   return cached;
+}
+
+/** Hanya untuk tes yang mengganti variabel lingkungan. */
+export function resetEnv() {
+  cached = undefined;
 }

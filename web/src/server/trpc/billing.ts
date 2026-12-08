@@ -2,11 +2,12 @@ import { z } from "zod";
 import { and, desc, eq } from "drizzle-orm";
 import { PAYMENT_METHODS, periodSchema, rupiahSchema } from "@kosttertib/shared";
 import { permit, router } from "./trpc";
-import { contracts, invoices, payments, rooms, tenants } from "../db/schema";
+import { contracts, invoices, paymentIntents, payments, rooms, tenants } from "../db/schema";
 import { audit } from "../audit";
 import type { Db } from "../db/client";
 import { confirmedSum, generateMonthlyInvoices, settle } from "../services/invoicing";
 import { assertOwnFile } from "../services/files";
+import { createIntent, onlineMode, simulateSettlement } from "../services/online-payment";
 import { badRequest, conflict, notFound, tenantIdOf } from "./helpers";
 
 export const invoicesRouter = router({
@@ -61,7 +62,50 @@ async function assertPayable(
     conflict("Nominal melebihi sisa tagihan; tolak pembayaran ini");
 }
 
+/** Tagihan harus ada di organisasi pelaku dan, untuk penghuni, miliknya sendiri. */
+async function assertInvoiceAccess(
+  ctx: { db: Db; user: { id: string; orgId: string }; scope: string },
+  invoiceId: string,
+) {
+  const [row] = await ctx.db
+    .select({ tenantId: contracts.tenantId })
+    .from(invoices)
+    .innerJoin(contracts, eq(contracts.id, invoices.contractId))
+    .where(and(eq(invoices.id, invoiceId), eq(invoices.orgId, ctx.user.orgId)))
+    .limit(1);
+  if (!row) notFound("Tagihan");
+  if (ctx.scope === "own" && row.tenantId !== (await tenantIdOf(ctx.db, ctx.user.id)))
+    notFound("Tagihan");
+}
+
 export const paymentsRouter = router({
+  onlineMode: permit("payment.submit").query(() => onlineMode()),
+
+  createQris: permit("payment.submit")
+    .input(z.object({ invoiceId: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      await assertInvoiceAccess(ctx, input.invoiceId);
+      return createIntent(ctx.db, {
+        invoiceId: input.invoiceId,
+        orgId: ctx.user.orgId,
+        actorId: ctx.user.id,
+      });
+    }),
+
+  /** Hanya pada mode simulasi: "membayar" kode QRIS tiruan. */
+  simulateQris: permit("payment.submit")
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const [intent] = await ctx.db
+        .select()
+        .from(paymentIntents)
+        .where(and(eq(paymentIntents.id, input.id), eq(paymentIntents.orgId, ctx.user.orgId)))
+        .limit(1);
+      if (!intent) notFound("Transaksi");
+      await assertInvoiceAccess(ctx, intent.invoiceId);
+      return simulateSettlement(ctx.db, intent);
+    }),
+
   list: permit("payment.list")
     .input(
       z
