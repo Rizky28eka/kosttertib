@@ -2,7 +2,7 @@
 
 Satu server Linux dengan Node 22+, pnpm, PostgreSQL (disarankan 17), nginx, dan certbot.
 Aplikasi berjalan dengan `NODE_ENV=production`; integrasi memakai sandbox.
-Status: skrip diuji secara lokal; **belum pernah dijalankan di server**.
+Status (2026-12-08): terpasang di server dan melayani `https://kosttertib.hellobolo.id`.
 
 ## Pemasangan pertama
 
@@ -40,6 +40,20 @@ Status: skrip diuji secara lokal; **belum pernah dijalankan di server**.
 9. Verifikasi: `https://kosttertib.hellobolo.id/api/health` bernilai `operational`.
 
 Jangan menjalankan `db:seed` atau `db:down` di server (keduanya juga menolak di produksi).
+
+## Tanpa akses repositori dari server
+
+Server saat ini tidak memegang kunci GitHub; kode dikirim sebagai paket Git. Dari mesin pengembang,
+setelah CI `main` hijau (`SERVER` = alias SSH):
+
+```bash
+git bundle create kosttertib.bundle main HEAD
+ssh "$SERVER" 'cat > /srv/kosttertib/source.bundle && chown kosttertib: /srv/kosttertib/source.bundle' < kosttertib.bundle
+ssh "$SERVER" "sudo -u kosttertib -H bash -c 'cd /srv/kosttertib && PATH=\$HOME/.local/node_modules/.bin:\$PATH nice ./current/deploy/deploy.sh main'"
+```
+
+`pnpm` dipasang hanya untuk pengguna `kosttertib` di `~/.local`. Perubahan pada `*.service` atau
+`nginx.conf` tidak ikut terpasang oleh skrip rilis dan harus disalin manual.
 
 ## Rilis berikutnya, rollback, pemulihan
 
