@@ -359,7 +359,7 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 - [ ] **T6.1 Keamanan**
   - Hasil: Tinjauan terhadap daftar OWASP Top 10 dan OWASP MASVS (mobile): validasi input, injeksi, kontrol akses rusak, unggahan berkas, rahasia, dan CORS.
   - Selesai bila: Daftar periksa terisi dengan bukti; tidak ada temuan tinggi yang terbuka.
-  - Status (2026-12-08): sebagian, TIDAK dicentang. Temuan dan perbaikan di [keamanan.md](keamanan.md). Belum: konfigurasi server, MASVS, rilis.
+  - Status (2026-12-08): sebagian, TIDAK dicentang. Ringkasan di [keamanan.md](keamanan.md); rincian temuan disimpan di luar repositori. Belum selesai.
 
 - [ ] **T6.2 Batas laju dan penyalahgunaan**
   - Hasil: Pembatasan laju pada masuk, pendaftaran, dan endpoint mahal.
