@@ -127,9 +127,9 @@ Setiap fitur dikerjakan sebagai potongan vertikal: basis data, API, web, mobile 
 Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan dengan nilai bagi pengguna.
 
 - [ ] **T2b.1 Beberapa properti dan lantai dengan denah kamar**
-  - Scope teknis: Tabel `properties` dan `floors` (`property_id`, `floor_number`, `name`, `layout_grid` JSONB berisi koordinat kamar); relasi `rooms.floor_id`; router tRPC `property.*` dan `floor.*` (`list`, `upsertFloorLayout`); halaman web pemilih properti aktif dan kanvas denah interaktif per lantai yang menampilkan status kamar.
+  - Scope teknis: Tabel `floors` (`property_id`, `floor_number`, `name`); posisi kamar disimpan di `rooms` (`floor_id`, `grid_x`, `grid_y`) dengan indeks unik per sel agar tumpang tindih ditolak basis data; router tRPC `properties.*` (termasuk `delete`) dan `floors.*` (`list`, `create`, `delete`, `saveLayout`); halaman web pemilih properti aktif dan kanvas denah interaktif per lantai yang menampilkan status kamar.
   - Aturan bisnis & kasus tepi: Nomor lantai unik per properti; koordinat kamar tidak boleh bertumpuk di grid lantai yang sama (`409`); penghapusan lantai/properti ditolak jika masih memiliki kamar atau kontrak aktif (`409`); seluruh query memfilter `organization_id` dan `property_id` yang diizinkan.
-  - Selesai bila: Pemilik/pengelola dapat menambah multi-properti, menyusun denah lantai, dan memantau okupansi visual per lantai di web.
+  - Selesai bila: Pemilik dapat menambah multi-properti (sesuai matriks peran); pemilik/pengelola dapat menyusun denah lantai, dan memantau okupansi visual per lantai di web.
   - Uji: Tes integrasi keunikan lantai/koordinat dan proteksi hapus, tes RBAC, serta tes komponen kanvas denah web.
 - [ ] **T2b.2 Kontrak digital dengan tanda tangan dan perpanjangan otomatis**
   - Scope teknis: Kolom tambahan pada `contracts` (`template_version`, `signed_pdf_url`, `resident_signature_hash`, `signed_at`, `auto_renew`, `renewal_notice_days`); worker `pg-boss` harian untuk mendeteksi kontrak mendekati `end_date` dan membuat perpanjangan otomatis; endpoint pembuatan PDF kontrak; layar web dan mobile penandatanganan digital.
