@@ -209,6 +209,7 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Aturan bisnis & kasus tepi: Preferensi per jenis per kanal dihormati sebelum pengiriman (kecuali email keamanan seperti reset kata sandi); pengguna hanya dapat membaca/mengubah notifikasi miliknya sendiri (`403`/`404` untuk milik orang lain); kegagalan push/email tidak membatalkan notifikasi in-app.
   - Selesai bila: Kejadian inti (tagihan terbit, bayar dikonfirmasi, tiket diperbarui) memicu notifikasi sesuai preferensi pengguna dan dapat ditandai terbaca.
   - Uji: Tes integrasi routing preferensi per kanal, isolasi pengguna, dan uji komponen panel notifikasi.
+  - Status (2026-12-09): sebagian. Ada: tabel `notifications`, `notification_deliveries`, `notification_preferences` (migrasi 0014), router `notifications.*`, antrean kirim tiap menit dengan 3 percobaan, push simulasi (`PUSH_SIMULATION`), email lewat SMTP bila diatur, halaman web dan layar mobile. Tes `notifications.test.ts`. Belum: FCM/push nyata, uji komponen panel, pengingat jatuh tempo dan akhir kontrak sebagai notifikasi.
 - [ ] **T2d.4 Pencarian global dan palet perintah (Ctrl/Cmd+K)**
   - Scope teknis: Endpoint tRPC `search.global` (PostgreSQL `ILIKE`/`pg_trgm` berindeks pada kamar, penghuni, tagihan, dan tiket); komponen Command Palette global (`Ctrl/Cmd+K`) dengan navigasi keyboard penuh, pengelompokan hasil per entitas, dan pintasan aksi cepat.
   - Aturan bisnis & kasus tepi: Hasil pencarian wajib difilter sesuai `organization_id` dan hak akses peran (`Penghuni` tidak melihat penghuni lain atau laporan keuangan; `Teknisi` hanya tiket yang ditugaskan); query < 2 karakter di-debounce dan dibatasi maksimal 5 hasil per kategori.
@@ -303,6 +304,7 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
 - [ ] **T3.6 Notifikasi push**
   - Hasil: Pendaftaran token perangkat, pengiriman dari server, dan preferensi per pengguna.
   - Selesai bila: Notifikasi sampai di perangkat nyata; pengguna bisa mematikan tiap jenis.
+  - Status (2026-12-09): belum. Server hanya punya push simulasi; aplikasi belum meminta izin atau mendaftarkan token perangkat (butuh `expo-notifications` dan kredensial FCM/APNs).
 - [ ] **T3.7 Build rilis**
   - Hasil: Build rilis bertanda tangan, ikon, nama, dan izin yang diperlukan saja.
   - Selesai bila: Berkas rilis terpasang di perangkat nyata dan lolos pemeriksaan tidak ada kunci rahasia di dalam paket.
@@ -311,7 +313,7 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Selesai bila: semua fitur web yang relevan tersedia sesuai matriks izin, lulus uji alur di simulator/perangkat, dan build rilis Android/iOS dibuat.
   - Status (2026-12-09): sebagian. Ada: menu, tab, dan Beranda menurut peran; serah terima (lihat, setujui, pemilik memaksa potongan); kontrak digital (baca, tanda tangan, batalkan draf); pemesanan (pesan, uang muka, batal); pembayaran (riwayat, konfirmasi/tolak); status keluhan; unduh dan hapus data. Bukti: tes logika dan komponen; `features/integration.test.ts` (3) terhadap server lokal; layar tiap peran dilihat di iOS Simulator. Tindakan dari layar belum diketuk langsung di simulator.
   - Tambahan (2026-12-09): periksa kamar berfoto dan melihat foto; unggah bukti bayar (foto) dan alasan penolakan; daftar tunggu; QRIS simulasi. `features/integration.test.ts` (6) lulus terhadap server lokal; layar serah terima dilihat di iOS Simulator. Formulir periksa kamar, unggah bukti, QRIS, kamera, dan galeri belum diketuk di simulator.
-  - Belum: membuat draf kontrak, jadikan pemesanan kontrak, unduh PDF; bukti berupa PDF; notifikasi; kelola kamar, penghuni, tagihan, laporan, pengaturan untuk pemilik/pengelola; mode luring; Android; build rilis.
+  - Belum: membuat draf kontrak, jadikan pemesanan kontrak, unduh PDF; bukti berupa PDF; push ke perangkat; kelola kamar, penghuni, tagihan, laporan, pengaturan untuk pemilik/pengelola; mode luring; Android; build rilis.
 
 ## Fase 4: integrasi pihak ketiga
 
