@@ -15,3 +15,12 @@ describe("validasi konfigurasi (T0.3)", () => {
     expect(() => parseEnv({ DATABASE_URL: ok.DATABASE_URL })).toThrow(/AUTH_SECRET/);
   });
 });
+
+describe("konfigurasi produksi", () => {
+  it("variabel yang dikosongkan memakai nilai bawaan", () => {
+    const e = parseEnv({ ...ok, UPLOAD_DIR: "", MIDTRANS_BASE_URL: "", WHATSAPP_ENABLED: "" });
+    expect(e.UPLOAD_DIR).toBe("uploads");
+    expect(e.MIDTRANS_BASE_URL).toBe("https://api.sandbox.midtrans.com");
+    expect(e.WHATSAPP_ENABLED).toBe(false);
+  });
+});

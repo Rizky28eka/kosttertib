@@ -39,7 +39,9 @@ export type Env = z.infer<typeof schema>;
 
 /** Memuat dan memvalidasi variabel lingkungan; melempar galat jelas bila ada yang kurang. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  const result = schema.safeParse(source);
+  // `NAMA=` di .env berarti "tidak diisi", bukan teks kosong; tanpa ini nilai bawaan terlewati.
+  const filled = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ""));
+  const result = schema.safeParse(filled);
   if (!result.success) {
     const lines = result.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`);
     throw new Error(
