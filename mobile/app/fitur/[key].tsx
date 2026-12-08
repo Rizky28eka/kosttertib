@@ -9,8 +9,10 @@ import {
   agreementCards,
   bookingCards,
   handoverCards,
+  joinCards,
   paymentCards,
   vacantCards,
+  waitlistCards,
   type CardModel,
 } from "../../src/features/cards";
 import { featureTitle, menuFor, type FeatureKey } from "../../src/features/menu";
@@ -32,12 +34,26 @@ async function load(key: FeatureKey, role: Role, onErased: () => void): Promise<
     case "pembayaran":
       return [{ cards: paymentCards(await api.payments.list.query(), role, api) }];
     case "pemesanan": {
-      const bookings = await api.bookings.list.query();
+      const [bookings, waitlist] = await Promise.all([
+        api.bookings.list.query(),
+        api.bookings.waitlist.query(),
+      ]);
+      const asking = can(role, "booking.request");
       const open = bookings.some((b) => b.status === "pending_dp" || b.status === "confirmed");
-      const rooms = can(role, "booking.request") && !open ? await api.rooms.list.query() : [];
+      const rooms =
+        (asking && !open) || can(role, "booking.manage")
+          ? await api.rooms.list.query({ status: "available" })
+          : [];
+      const joinable = asking
+        ? (await api.properties.list.query()).filter(
+            (p) => !waitlist.some((w) => w.propertyId === p.id),
+          )
+        : [];
       return [
-        ...(rooms.length ? [{ title: "Kamar kosong", cards: vacantCards(rooms, role, api) }] : []),
+        ...(asking ? [{ title: "Kamar kosong", cards: vacantCards(rooms, role, api) }] : []),
         { title: "Pemesanan", cards: bookingCards(bookings, role, api) },
+        { title: "Daftar tunggu", cards: waitlistCards(waitlist, rooms, role, api) },
+        { title: "Ikut antrean", cards: joinCards(joinable, api) },
       ];
     }
     case "data-saya":

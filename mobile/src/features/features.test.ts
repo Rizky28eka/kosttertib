@@ -131,7 +131,13 @@ describe("pemesanan, pembayaran, keluhan", () => {
   });
   it("hanya pengelola/pemilik yang memeriksa pembayaran tertunda", () => {
     const row = {
-      payment: { id: "p1", amount: 500_000, status: "pending" as const, method: "transfer" },
+      payment: {
+        id: "p1",
+        amount: 500_000,
+        status: "pending" as const,
+        method: "transfer",
+        proofFileId: null,
+      },
       period: "2026-12",
       roomNumber: "101",
     };

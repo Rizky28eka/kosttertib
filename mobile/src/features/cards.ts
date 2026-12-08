@@ -232,7 +232,13 @@ const PAYMENT = {
 
 export function paymentCards(
   rows: {
-    payment: { id: string; amount: number; status: keyof typeof PAYMENT; method: string };
+    payment: {
+      id: string;
+      amount: number;
+      status: keyof typeof PAYMENT;
+      method: string;
+      proofFileId: string | null;
+    };
     period: string;
     roomNumber: string;
   }[],
@@ -244,6 +250,7 @@ export function paymentCards(
     title: formatRupiah(p.amount),
     badge: PAYMENT[p.status],
     lines: [`Tagihan ${monthLabel(period)}, kamar ${roomNumber}`],
+    photos: p.proofFileId ? [{ id: p.proofFileId, label: "Bukti bayar" }] : [],
     actions:
       p.status === "pending" && can(role, "payment.review")
         ? [
@@ -255,7 +262,13 @@ export function paymentCards(
             {
               label: "Tolak",
               tone: "soft",
-              run: () => client.payments.review.mutate({ id: p.id, decision: "reject" }),
+              fields: [{ key: "note", label: "Alasan penolakan" }],
+              run: (v) =>
+                client.payments.review.mutate({
+                  id: p.id,
+                  decision: "reject",
+                  note: v.note ?? "",
+                }),
             },
           ]
         : [],
@@ -290,4 +303,74 @@ export function ticketCards(
           : [],
     };
   });
+}
+
+/** Antrean kamar penuh. Pengelola mengatur prioritas dan menawarkan kamar yang kosong. */
+export function waitlistCards(
+  entries: {
+    id: string;
+    propertyId: string;
+    propertyName: string;
+    applicantName: string;
+    position: number;
+    priority: number;
+  }[],
+  vacant: { id: string; number: string; propertyId: string }[],
+  role: Role,
+  client: Api,
+): CardModel[] {
+  const manage = can(role, "booking.manage");
+  return entries.map((e) => ({
+    id: e.id,
+    title: e.propertyName,
+    badge: { text: `Urutan ${e.position}`, tone: "warn" },
+    lines: [
+      ...(manage ? [e.applicantName] : []),
+      ...(e.priority > 0 ? [`Prioritas ${e.priority}`] : []),
+    ],
+    actions: [
+      ...(manage
+        ? [
+            ...vacant
+              .filter((r) => r.propertyId === e.propertyId)
+              .map((r): CardAction => ({
+                label: `Tawarkan kamar ${r.number}`,
+                confirm: `${e.applicantName} akan mendapat pemesanan kamar ${r.number}.`,
+                run: () => client.bookings.offer.mutate({ entryId: e.id, roomId: r.id }),
+              })),
+            {
+              label: "Ubah prioritas",
+              tone: "soft" as const,
+              fields: [{ key: "priority", label: "Prioritas 0 sampai 10" }],
+              run: async (v: Record<string, string>) => {
+                const priority = Number(v.priority);
+                if (!Number.isInteger(priority) || priority < 0 || priority > 10)
+                  throw new Error("Prioritas harus angka 0 sampai 10");
+                return client.bookings.setPriority.mutate({ id: e.id, priority });
+              },
+            },
+          ]
+        : []),
+      {
+        label: manage ? "Hapus dari antrean" : "Keluar dari antrean",
+        tone: "soft",
+        confirm: "Posisi di antrean akan hilang.",
+        run: () => client.bookings.leaveWaitlist.mutate({ id: e.id }),
+      },
+    ],
+  }));
+}
+
+export function joinCards(properties: { id: string; name: string }[], client: Api): CardModel[] {
+  return properties.map((p) => ({
+    id: `join-${p.id}`,
+    title: p.name,
+    lines: ["Daftar tunggu: kami catat urutan Anda bila kamar yang cocok belum ada."],
+    actions: [
+      {
+        label: "Masuk daftar tunggu",
+        run: () => client.bookings.joinWaitlist.mutate({ propertyId: p.id }),
+      },
+    ],
+  }));
 }

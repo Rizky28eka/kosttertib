@@ -7,7 +7,16 @@ import superjson from "superjson";
 import { describe, expect, it } from "vitest";
 import type { AppRouter } from "../../../web/src/server/trpc/app";
 import { emptyItem, uploadPhotos } from "./handover-form";
-import { agreementCards, bookingCards, handoverCards, vacantCards, type Api } from "./cards";
+import {
+  agreementCards,
+  bookingCards,
+  handoverCards,
+  joinCards,
+  paymentCards,
+  waitlistCards,
+  vacantCards,
+  type Api,
+} from "./cards";
 
 const BASE = process.env.KT_API;
 const PASSWORD = process.env.SEED_PASSWORD ?? "demo12345";
@@ -124,5 +133,60 @@ describe.skipIf(!BASE)("integrasi mobile dengan server", () => {
     await act(card, "Tandatangani", { fullName: "Rina Mobile", password: PASSWORD });
     const signed = (await tenant.agreements.list.query()).find((a) => a.id === draft!.id)!;
     expect(signed.status).toBe("signed");
+  });
+
+  it("bukti bayar: penghuni mengirim, pengelola menolak dengan alasan lalu menerima yang baru", async () => {
+    const [mgr, tenant] = [await as("pengelola"), await as("penghuni1")];
+    const auth = await token("penghuni1");
+    const unpaid = (await tenant.invoices.list.query()).find((i) => i.invoice.status === "unpaid")!;
+    const send = async () => {
+      const res = await fetch(`${BASE}/api/upload`, {
+        method: "POST",
+        headers: { ...auth, "content-type": "image/png" },
+        body: PNG,
+      });
+      return tenant.payments.submit.mutate({
+        invoiceId: unpaid.invoice.id,
+        amount: 1000,
+        proofFileId: ((await res.json()) as { id: string }).id,
+      });
+    };
+    const card = async (id: string) =>
+      paymentCards(await mgr.payments.list.query(), "manager", mgr).find((c) => c.id === id)!;
+    const first = await send();
+    expect((await card(first.id)).photos).toHaveLength(1);
+    await act(await card(first.id), "Tolak", { note: "Foto tidak terbaca" });
+    expect((await card(first.id)).badge?.text).toBe("Ditolak");
+    const second = await send();
+    await act(await card(second.id), "Konfirmasi");
+    expect((await card(second.id)).badge?.text).toBe("Diterima");
+  });
+
+  it("daftar tunggu: calon mengantre, pengelola memberi prioritas dan menawarkan kamar", async () => {
+    const [mgr, prospect] = [await as("pengelola"), await as("calon")];
+    const property = (await prospect.properties.list.query())[0]!;
+    // Kamar sendiri: tes lain bisa sudah memakai semua kamar seed.
+    await mgr.rooms.create.mutate({
+      propertyId: property.id,
+      number: `T${Date.now() % 100000}`,
+      priceMonthly: 900_000,
+    });
+    await act(joinCards([property], prospect)[0]!, "Masuk daftar tunggu");
+    const entry = async () =>
+      waitlistCards(
+        await mgr.bookings.waitlist.query(),
+        await mgr.rooms.list.query({ status: "available" }),
+        "manager",
+        mgr,
+      )[0]!;
+    await act(await entry(), "Ubah prioritas", { priority: "3" });
+    const ready = await entry();
+    expect(ready.lines).toContain("Prioritas 3");
+    const offer = ready.actions.find((a) => a.label.startsWith("Tawarkan"))!;
+    await act(ready, offer.label);
+    expect(await prospect.bookings.waitlist.query()).toHaveLength(0);
+    expect((await prospect.bookings.list.query()).some((b) => b.status === "pending_dp")).toBe(
+      true,
+    );
   });
 });
