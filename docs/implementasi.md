@@ -246,6 +246,11 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Dikerjakan lebih awal dari urutan fase (2026-12-08): verifikasi deployment dan pemantauan memerlukannya, dan tidak bergantung pada tugas lain.
   - Bukti: `web/src/server/health.test.ts` (6). Diuji pada build produksi lokal: server dan worker hidup `operational` 200; worker dihentikan `degraded` 200; basis data tidak terjangkau `down` 503 tanpa detail internal. Cache 15 detik. Integrasi yang dimatikan lewat konfigurasi tidak ditampilkan; status Midtrans hanya memeriksa konfigurasi, tidak memanggil layanannya. Butuh migrasi `0005` dan worker yang dijalankan ulang.
 
+- [ ] **T2d.12 Halaman depan publik, tampilan baru, dan SEO** (permintaan pemilik 2026-12-08)
+  - Hasil: Halaman depan di `/` untuk pengunjung belum masuk, tema warna baru di web (referensi desain dari pemilik: hero gelap berfoto, kartu, aksen oranye), foto ilustrasi daring, metadata, Open Graph, data terstruktur, `robots.txt`, `sitemap.xml`, dan ikon.
+  - Aturan: hanya mengklaim fitur yang sudah ada; tanpa testimoni, angka, atau daftar kos karangan; halaman di balik masuk tidak diindeks.
+  - Selesai bila: Tes metadata lulus, halaman tampil benar di lebar 360px dan desktop tanpa galat konsol, kontras teks memenuhi WCAG AA, dan pemilik menyetujui tampilannya.
+
 ## Fase 3: aplikasi mobile (React Native (Expo))
 
 - [ ] **T3.1 Kerangka aplikasi**
