@@ -3,6 +3,7 @@ import type { Db } from "./db/client";
 import { applyLateFees, currentPeriod, generateMonthlyInvoices } from "./services/invoicing";
 import { sendOverdueReminders } from "./services/reminders";
 import { getWhatsApp, type WhatsAppPort } from "./integrations/whatsapp";
+import { beat, HEARTBEAT_MS } from "./services/health";
 
 export const MONTHLY_INVOICE_QUEUE = "generate-monthly-invoices";
 export const DAILY_QUEUE = "daily-overdue";
@@ -47,5 +48,10 @@ export async function startWorker(connectionString: string, db: Db) {
       console.log(`[job] tagihan ${r.period}: ${r.created} dibuat`);
     }
   });
+  // Detak untuk /api/health; kegagalan sesaat tidak boleh mematikan worker.
+  const pulse = () => beat(db).catch((e) => console.error("[detak]", e));
+  await pulse();
+  const timer = setInterval(pulse, HEARTBEAT_MS);
+  boss.on("stopped", () => clearInterval(timer));
   return boss;
 }

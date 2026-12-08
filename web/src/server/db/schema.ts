@@ -508,3 +508,9 @@ export const notificationLog = pgTable(
   },
   (t) => [uniqueIndex("notification_dedupe_uq").on(t.channel, t.dedupeKey)],
 );
+
+/** Detak proses latar; dipakai pemeriksaan kesehatan. */
+export const serviceHeartbeats = pgTable("service_heartbeats", {
+  name: varchar("name", { length: 40 }).primaryKey(),
+  beatAt: timestamp("beat_at", { withTimezone: true }).notNull(),
+});

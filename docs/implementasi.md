@@ -238,11 +238,13 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Aturan bisnis & kasus tepi: Penghapusan akun `Pemilik` tunggal yang masih memiliki kontrak aktif atau tagihan terbuka ditolak sampai kepemilikan dialihkan atau kos ditutup (`409`); data transaksi keuangan tetap utuh secara akuntansi namun PII-nya dianonimkan; aksi ekspor dan hapus akun dicatat di log audit.
   - Selesai bila: Pengguna dapat mengunduh seluruh data pribadinya dan menghapus/menganonimkan akunnya sendiri sesuai UU PDP tanpa merusak integritas relasi keuangan kos.
   - Uji: Tes integrasi isi paket ekspor data (tidak memuat data pengguna lain), alur anonimisasi PII, dan penolakan hapus akun pemilik yang masih aktif.
-- [ ] **T2d.11 Halaman status dan pemeriksaan kesehatan layanan**
+- [x] **T2d.11 Halaman status dan pemeriksaan kesehatan layanan**
   - Scope teknis: Endpoint `/api/health` (cek koneksi PostgreSQL, status antrean `pg-boss`, dan status adaptor eksternal yang aktif); halaman publik `/status` yang menampilkan status komponen (`operational|degraded|down`) serta waktu pemeriksaan terakhir tanpa membocorkan detail infrastruktur internal.
   - Aturan bisnis & kasus tepi: Endpoint `/api/health` mengembalikan HTTP `200` jika DB dan worker sehat, serta `503` jika DB tidak terjangkau; kegagalan integrasi opsional (mis. WhatsApp/AI mati) menandai komponen tersebut `degraded` tanpa menjatuhkan status aplikasi inti; respons di-cache singkat (10–30 detik).
   - Selesai bila: Pemantau eksternal dapat memeriksa `/api/health` dan pengguna dapat melihat status layanan secara real-time di `/status`.
   - Uji: Tes integrasi `/api/health` pada kondisi sehat, DB gagal (`503`), dan adaptor opsional mati (`degraded`).
+  - Dikerjakan lebih awal dari urutan fase (2026-12-08): verifikasi deployment dan pemantauan memerlukannya, dan tidak bergantung pada tugas lain.
+  - Bukti: `web/src/server/health.test.ts` (6). Diuji pada build produksi lokal: server dan worker hidup `operational` 200; worker dihentikan `degraded` 200; basis data tidak terjangkau `down` 503 tanpa detail internal. Cache 15 detik. Integrasi yang dimatikan lewat konfigurasi tidak ditampilkan; status Midtrans hanya memeriksa konfigurasi, tidak memanggil layanannya. Butuh migrasi `0005` dan worker yang dijalankan ulang.
 
 ## Fase 3: aplikasi mobile (React Native (Expo))
 
@@ -371,6 +373,7 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 
 ## Pertanyaan terbuka
 
+- **Worker mati di `/api/health`.** Saat ini dilaporkan `degraded` dengan HTTP 200 karena aplikasi inti tetap jalan. Bila pemantau harus langsung berbunyi, ubah menjadi 503.
 1. **Penyimpanan unggahan.** Bukti bayar dan foto tiket disimpan di disk lokal (`UPLOAD_DIR`, tidak ikut Git) sampai adaptor R2/S3 (T4.5). Perlu keputusan hosting sebelum produksi.
 2. **Hari jatuh tempo dan denda.** Jatuh tempo dibatasi tanggal 1-28 (denda dan keringanan sudah ada, T2b.3). Tagihan bulan pertama tidak diprorata. Perlu konfirmasi aturan bisnis pemilik.
 3. **Versi PostgreSQL.** Dev lokal memakai PostgreSQL 16 (yang terpasang), CI memakai 17 sesuai docs/stack.md. Tidak ada fitur khusus 17 yang dipakai.
