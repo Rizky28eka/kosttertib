@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { invoices, paymentIntents, payments, webhookEvents } from "../db/schema";
+import { managersOf, notify, residentOf } from "../services/notifications";
 import { audit } from "../audit";
 import { confirmedSum, settle } from "../services/invoicing";
 import { env } from "../env";
@@ -110,6 +111,15 @@ export async function handleMidtransNotification(
       entity: "payment",
       entityId: p!.id,
       after: p,
+    });
+    await notify(tx, {
+      orgId: inv.orgId,
+      userIds: [await residentOf(tx, inv.contractId), ...(await managersOf(tx, inv.orgId))],
+      type: "payment",
+      title: "Pembayaran online diterima",
+      body: `Tagihan periode ${inv.period}.`,
+      link: "/payments",
+      key: `payment:${p!.id}:confirmed`,
     });
     return { ok: true, result: "paid" } as const;
   });

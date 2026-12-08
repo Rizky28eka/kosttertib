@@ -3,6 +3,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { HANDOVER_CONDITIONS, rupiahSchema, type HandoverItem } from "@kosttertib/shared";
 import { permit, router } from "./trpc";
 import { contracts, handovers, rooms, tenants } from "../db/schema";
+import { notify, residentOf } from "../services/notifications";
 import { audit } from "../audit";
 import { assertOwnFile } from "../services/files";
 import { badRequest, conflict, notFound, tenantIdOf } from "./helpers";
@@ -123,6 +124,16 @@ export const handoversRouter = router({
         entityId: saved.id,
         before: current,
         after: saved,
+      });
+      await notify(ctx.db, {
+        orgId,
+        userIds: [await residentOf(ctx.db, contract.id)],
+        type: "handover",
+        title: "Serah terima menunggu persetujuan",
+        body:
+          input.type === "checkin" ? "Daftar kondisi saat masuk." : "Daftar kondisi saat keluar.",
+        link: "/handovers",
+        key: `handover:${saved.id}`,
       });
       return saved;
     }),

@@ -99,6 +99,13 @@
       "when": 1796760683669,
       "tag": "0013_transaksi_qris",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796762474422,
+      "tag": "0014_notifikasi",
+      "breakpoints": true
     }
   ]
 }

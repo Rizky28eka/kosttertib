@@ -11,6 +11,7 @@ import {
   tenants,
   users,
 } from "../db/schema";
+import { notify } from "../services/notifications";
 import { audit } from "../audit";
 import { verifyPassword } from "../lib-crypto";
 import { saveUpload } from "../services/files";
@@ -121,6 +122,15 @@ export const agreementsRouter = router({
           entity: "agreement",
           entityId: a!.id,
           after: { documentHash: a!.documentHash, rent: a!.rent },
+        });
+        await notify(ctx.db, {
+          orgId,
+          userIds: [tenant.userId],
+          type: "agreement",
+          title: "Perjanjian menunggu tanda tangan",
+          body: `Kamar ${row.room.number}.`,
+          link: "/agreements",
+          key: `agreement:${a!.id}`,
         });
         return a!;
       } catch (e) {

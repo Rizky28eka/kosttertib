@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { contracts, invoices, meterReadings, organizations, payments } from "../db/schema";
+import { notify, residentOf } from "./notifications";
 import { audit } from "../audit";
 
 export function periodBounds(period: string) {
@@ -133,8 +134,19 @@ export async function generateMonthlyInvoices(
         .insert(invoices)
         .values(values)
         .onConflictDoNothing({ target: [invoices.contractId, invoices.period] })
-        .returning({ id: invoices.id, orgId: invoices.orgId })
+        .returning({ id: invoices.id, orgId: invoices.orgId, contractId: invoices.contractId })
     : [];
+
+  for (const r of inserted)
+    await notify(db, {
+      orgId: r.orgId,
+      userIds: [await residentOf(db, r.contractId)],
+      type: "invoice",
+      title: "Tagihan baru",
+      body: `Tagihan periode ${period} sudah terbit.`,
+      link: "/payments",
+      key: `invoice:${r.id}`,
+    });
 
   const byOrg = new Map<string, number>();
   for (const r of inserted) byOrg.set(r.orgId, (byOrg.get(r.orgId) ?? 0) + 1);

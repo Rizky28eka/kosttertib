@@ -25,6 +25,11 @@ const schema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
+  /** Push tiruan: pengiriman dicatat berhasil tanpa menyentuh perangkat. Belum ada penyedia nyata. */
+  PUSH_SIMULATION: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   // Masuk sosial (T3.1c): mati secara bawaan. ID klien bukan rahasia, tetap diatur lewat lingkungan.
   GOOGLE_SIGNIN_ENABLED: z
     .enum(["true", "false"])

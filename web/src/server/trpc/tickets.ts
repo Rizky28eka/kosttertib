@@ -4,6 +4,7 @@ import { TICKET_CATEGORIES, TICKET_STATUSES, TICKET_TRANSITIONS } from "@kostter
 import { permit, router } from "./trpc";
 import { announcements, auditLogs, contracts, tickets, users } from "../db/schema";
 import { audit } from "../audit";
+import { managersOf, notify } from "../services/notifications";
 import { assertOwnFile } from "../services/files";
 import { badRequest, notFound, tenantIdOf } from "./helpers";
 
@@ -72,6 +73,15 @@ export const ticketsRouter = router({
         entityId: t!.id,
         after: t,
       });
+      await notify(ctx.db, {
+        orgId,
+        userIds: (await managersOf(ctx.db, orgId)).filter((id) => id !== ctx.user.id),
+        type: "ticket",
+        title: "Keluhan baru",
+        body: t!.title,
+        link: "/tickets",
+        key: `ticket:${t!.id}:new`,
+      });
       return t!;
     }),
 
@@ -112,6 +122,15 @@ export const ticketsRouter = router({
         before: { assignedTo: before.assignedTo },
         after: { assignedTo: tech.id },
       });
+      await notify(ctx.db, {
+        orgId,
+        userIds: [tech.id],
+        type: "ticket",
+        title: "Anda mendapat tugas",
+        body: before.title,
+        link: "/tickets",
+        key: `ticket:${input.id}:assign`,
+      });
       return after!;
     }),
 
@@ -147,6 +166,15 @@ export const ticketsRouter = router({
         before: { status: before.status },
         after: { status: input.status },
       });
+      await notify(ctx.db, {
+        orgId,
+        userIds: before.createdBy === ctx.user.id ? [] : [before.createdBy],
+        type: "ticket",
+        title: input.status === "done" ? "Keluhan selesai" : "Keluhan diperbarui",
+        body: before.title,
+        link: "/tickets",
+        key: `ticket:${input.id}:${input.status}`,
+      });
       return after!;
     }),
 });
@@ -181,6 +209,21 @@ export const announcementsRouter = router({
         entity: "announcement",
         entityId: a!.id,
         after: a,
+      });
+      const residents = await ctx.db
+        .select({ id: users.id })
+        .from(users)
+        .where(
+          and(eq(users.orgId, ctx.user.orgId), eq(users.role, "tenant"), eq(users.active, true)),
+        );
+      await notify(ctx.db, {
+        orgId: ctx.user.orgId,
+        userIds: residents.map((r) => r.id),
+        type: "announcement",
+        title: a!.title,
+        body: a!.body.slice(0, 200),
+        link: "/announcements",
+        key: `announcement:${a!.id}`,
       });
       return a!;
     }),

@@ -6,10 +6,12 @@ import { getWhatsApp, type WhatsAppPort } from "./integrations/whatsapp";
 import { beat, HEARTBEAT_MS } from "./services/health";
 import { expireBookings } from "./services/bookings";
 import { renewContracts } from "./services/renewals";
+import { deliverPending } from "./services/notifications";
 
 export const MONTHLY_INVOICE_QUEUE = "generate-monthly-invoices";
 export const DAILY_QUEUE = "daily-overdue";
 export const BOOKING_QUEUE = "expire-bookings";
+export const DELIVERY_QUEUE = "deliver-notifications";
 
 const todayJakarta = (now: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);
@@ -43,6 +45,11 @@ export async function startWorker(connectionString: string, db: Db) {
   await boss.work(BOOKING_QUEUE, async () => {
     const n = await expireBookings(db);
     if (n > 0) console.log(`[job] pemesanan kedaluwarsa: ${n}`);
+  });
+  await boss.createQueue(DELIVERY_QUEUE);
+  await boss.schedule(DELIVERY_QUEUE, "* * * * *", {}, { tz: "Asia/Jakarta" });
+  await boss.work(DELIVERY_QUEUE, async () => {
+    await deliverPending(db);
   });
   await boss.createQueue(DAILY_QUEUE);
   await boss.schedule(DAILY_QUEUE, "0 9 * * *", {}, { tz: "Asia/Jakarta" });

@@ -11,6 +11,7 @@ import {
   users,
   waitlistEntries,
 } from "../db/schema";
+import { managersOf, notify } from "../services/notifications";
 import { audit } from "../audit";
 import type { Db } from "../db/client";
 import { expireBookings, OPEN_STATUSES } from "../services/bookings";
@@ -94,6 +95,15 @@ export const bookingsRouter = router({
             entityId: b!.id,
             after: b,
           });
+          await notify(tx, {
+            orgId,
+            userIds: await managersOf(tx, orgId),
+            type: "booking",
+            title: "Pemesanan baru",
+            body: `Kamar ${room.number}.`,
+            link: "/bookings",
+            key: `booking:${b!.id}:new`,
+          });
           return b!;
         });
       } catch (e) {
@@ -117,6 +127,15 @@ export const bookingsRouter = router({
         .where(and(eq(roomBookings.id, input.id), eq(roomBookings.status, "pending_dp")))
         .returning();
       if (!after) conflict("Pemesanan sudah tidak menunggu uang muka");
+      await notify(ctx.db, {
+        orgId,
+        userIds: [after.applicantId],
+        type: "booking",
+        title: "Uang muka diterima",
+        body: "Pemesanan Anda sudah dikonfirmasi.",
+        link: "/bookings",
+        key: `booking:${after.id}:confirmed`,
+      });
       await audit(ctx.db, {
         orgId,
         actorId: ctx.user.id,
@@ -322,6 +341,15 @@ export const bookingsRouter = router({
             entity: "booking",
             entityId: b!.id,
             after: b,
+          });
+          await notify(tx, {
+            orgId,
+            userIds: [entry.applicantId],
+            type: "booking",
+            title: "Kamar ditawarkan untuk Anda",
+            body: `Kamar ${room.number}. Bayar uang muka sebelum tenggat.`,
+            link: "/bookings",
+            key: `booking:${b!.id}:offer`,
           });
           return b!;
         });

@@ -1,3 +1,4 @@
+import { eraseUserNotifications } from "./notifications";
 import { rm } from "node:fs/promises";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -167,6 +168,7 @@ export async function eraseAccount(db: Db, user: AuthUser, password: string) {
       .update(s.tenants)
       .set({ name: ERASED, phone: "" })
       .where(eq(s.tenants.userId, user.id));
+    await eraseUserNotifications(tx, user.id);
     await tx.delete(s.sessions).where(eq(s.sessions.userId, user.id));
     await tx.delete(s.passwordResets).where(eq(s.passwordResets.userId, user.id));
     await tx.delete(s.socialIdentities).where(eq(s.socialIdentities.userId, user.id));

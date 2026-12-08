@@ -6,6 +6,7 @@ import { contracts, invoices, paymentIntents, payments, rooms, tenants } from ".
 import { audit } from "../audit";
 import type { Db } from "../db/client";
 import { confirmedSum, generateMonthlyInvoices, settle } from "../services/invoicing";
+import { managersOf, notify, residentOf } from "../services/notifications";
 import { assertOwnFile } from "../services/files";
 import { createIntent, onlineMode, simulateSettlement } from "../services/online-payment";
 import { badRequest, conflict, notFound, tenantIdOf } from "./helpers";
@@ -191,6 +192,17 @@ export const paymentsRouter = router({
           })
           .returning();
         if (direct) await settle(tx, input.invoiceId);
+        await notify(tx, {
+          orgId,
+          userIds: direct
+            ? [await residentOf(tx, row.invoice.contractId)]
+            : await managersOf(tx, orgId),
+          type: "payment",
+          title: direct ? "Pembayaran diterima" : "Bukti bayar menunggu pemeriksaan",
+          body: `Tagihan periode ${row.invoice.period}.`,
+          link: "/payments",
+          key: `payment:${p!.id}:${p!.status}`,
+        });
         await audit(tx, {
           orgId,
           actorId: ctx.user.id,
@@ -239,6 +251,19 @@ export const paymentsRouter = router({
           .returning();
         if (!after) conflict("Pembayaran ini sudah diproses");
         if (input.decision === "confirm") await settle(tx, before.invoiceId);
+        const [inv] = await tx.select().from(invoices).where(eq(invoices.id, before.invoiceId));
+        await notify(tx, {
+          orgId,
+          userIds: [await residentOf(tx, inv!.contractId)],
+          type: "payment",
+          title: input.decision === "confirm" ? "Pembayaran diterima" : "Pembayaran ditolak",
+          body:
+            input.decision === "confirm"
+              ? `Tagihan periode ${inv!.period}.`
+              : `Tagihan periode ${inv!.period}. Alasan: ${input.note}`,
+          link: "/payments",
+          key: `payment:${input.id}:${after.status}`,
+        });
         await audit(tx, {
           orgId,
           actorId: ctx.user.id,

@@ -10,13 +10,14 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import type { HandoverItem } from "@kosttertib/shared";
+import type { HandoverItem, NotificationType } from "@kosttertib/shared";
 
 export const roleEnum = pgEnum("role", ["owner", "manager", "technician", "tenant", "prospect"]);
 export const roomStatusEnum = pgEnum("room_status", ["available", "occupied", "maintenance"]);
@@ -559,6 +560,69 @@ export const notificationLog = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("notification_dedupe_uq").on(t.channel, t.dedupeKey)],
+);
+
+/** Notifikasi untuk satu pengguna. `inApp` salah: hanya dikirim lewat kanal lain. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    type: varchar("type", { length: 20 }).$type<NotificationType>().notNull(),
+    title: varchar("title", { length: 160 }).notNull(),
+    body: text("body").notNull(),
+    link: varchar("link", { length: 200 }).notNull(),
+    dedupeKey: varchar("dedupe_key", { length: 200 }).notNull(),
+    inApp: boolean("in_app").notNull().default(true),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("notifications_dedupe_uq").on(t.userId, t.dedupeKey),
+    index("notifications_user_idx").on(t.userId, t.createdAt),
+  ],
+);
+
+/** Antrean kirim ke luar aplikasi; diproses worker agar kegagalan bisa dicoba ulang. */
+export const notificationDeliveries = pgTable(
+  "notification_deliveries",
+  {
+    id: id(),
+    notificationId: uuid("notification_id")
+      .notNull()
+      .references(() => notifications.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    channel: varchar("channel", { length: 10 }).$type<"push" | "email">().notNull(),
+    status: varchar("status", { length: 10 })
+      .$type<"pending" | "sent" | "failed" | "skipped">()
+      .notNull()
+      .default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("notification_deliveries_status_idx").on(t.status)],
+);
+
+export const notificationPreferences = pgTable(
+  "notification_preferences",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    type: varchar("type", { length: 20 }).$type<NotificationType>().notNull(),
+    inApp: boolean("in_app").notNull(),
+    push: boolean("push").notNull(),
+    email: boolean("email").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.type] })],
 );
 
 /** Detak proses latar; dipakai pemeriksaan kesehatan. */
