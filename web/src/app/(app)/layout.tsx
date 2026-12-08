@@ -45,6 +45,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <span className="muted">
           {user.name} ({ROLE_LABEL[user.role]})
         </span>
+        <Link href="/privacy" className="top-link">
+          Data saya
+        </Link>
         <form action={logoutAction}>
           <button className="secondary" type="submit">
             Keluar

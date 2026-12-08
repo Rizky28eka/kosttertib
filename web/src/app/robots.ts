@@ -13,6 +13,7 @@ const PRIVATE = [
   "/listing",
   "/join",
   "/forgot",
+  "/privacy",
   "/reset",
   "/tenants",
   "/contracts",

@@ -695,3 +695,22 @@ export const contractRenewals = pgTable(
   },
   (t) => [uniqueIndex("renewals_contract_previous_uq").on(t.contractId, t.previousEndDate)],
 );
+
+/** Catatan permintaan subjek data (UU PDP). */
+export const privacyRequests = pgTable(
+  "privacy_requests",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    type: varchar("type", { length: 10 }).notNull().$type<"export" | "erasure">(),
+    status: varchar("status", { length: 10 }).notNull().$type<"completed" | "rejected">(),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("privacy_requests_org_idx").on(t.orgId)],
+);

@@ -407,3 +407,9 @@ input[type="file"] {
   min-width: 0;
   max-width: 100%;
 }
+header.top a.top-link {
+  color: #f5f2e8;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
