@@ -26,6 +26,13 @@ login terhadap situs produksi.
 - Rahasia: tidak ditemukan di riwayat Git; `.env` tidak pernah di-commit.
 - Unggahan: jenis diperiksa dari isi berkas, maksimal 5 MB, nama acak, `nosniff`.
 
+## Konfigurasi server (diperiksa baca-saja)
+
+Sesuai: firewall hanya membuka 22, 80, 443; PostgreSQL hanya `localhost`; peran basis data bukan
+superuser dan tidak bisa membuat basis data; peran lain tidak boleh terhubung; `.env` 600; folder
+750; TLS 1.2 dan 1.3; layanan berjalan sebagai pengguna tanpa hak istimewa. Tidak ada galat
+aplikasi dalam 24 jam saat diperiksa.
+
 ## Risiko yang masih terbuka
 
 | Risiko | Tingkat | Catatan |
@@ -37,7 +44,8 @@ login terhadap situs produksi.
 | Cookie tanpa awalan `__Host-` | Rendah | Subdomain lain bisa menanam cookie |
 | Tidak ada autentikasi dua langkah untuk pemilik | Sedang | Belum ada di rencana |
 | 2 peringatan `moderate` pada `minimatch` (rantai build Expo) | Rendah | Tidak ikut di server web |
-| Konfigurasi server (SSH, firewall, izin berkas, TLS) | Belum diperiksa tuntas | Lihat status di bawah |
+| SSH server mengizinkan `root` dan masuk dengan kata sandi; `X11Forwarding` aktif | **Tinggi** | Server bersama; perubahan menunggu persetujuan pemilik |
+| 20 pembaruan paket tertunda di server | Sedang | `unattended-upgrades` aktif |
 | MASVS (mobile) | Belum diperiksa | Aplikasi mobile belum dirilis |
 
-**Status T6.1: belum dicentang**: konfigurasi server dan MASVS belum diperiksa, dan perbaikan belum dirilis.
+**Status T6.1: belum dicentang**: temuan SSH server (tinggi) masih terbuka, MASVS belum diperiksa, dan perbaikan belum dirilis.
