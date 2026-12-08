@@ -155,11 +155,12 @@ Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan den
   - Selesai bila: Pengeluaran langsung dan bersama tercatat, serta laporan laba rugi per kamar dapat dilihat pemilik di web dengan angka akurat dan terisolasi per organisasi.
   - Uji: Tes integrasi `finance.test.ts` (kalkulasi laba langsung + bersama, pembulatan, pembatasan akses `Pemilik`) dan uji komponen laporan web.
   - Bukti: `finance.test.ts` (laba per kamar = pemasukan terkonfirmasi - biaya langsung - bagian biaya bersama; laporan hanya pemilik). Biaya bersama dibagi rata, sisa bulat dibuang. Halaman web `/expenses` (6c3a0fa); belum ada tes browser.
-- [ ] **T2b.6 Serah terima kamar dengan daftar periksa dan foto (masuk dan keluar)**
+- [x] **T2b.6 Serah terima kamar dengan daftar periksa dan foto (masuk dan keluar)**
   - Scope teknis: Tabel `handovers` dan `handover_items` (`contract_id`, `type` enum `checkin|checkout`, `checklist` JSONB kondisi item, `photo_urls` JSONB, `deduction_amount`, `signed_at`); router tRPC `handover.*` (`create`, `submitChecklist`, `confirm`); form serah terima berfoto di web dan mobile (`Pengelola` dan `Penghuni`).
   - Aturan bisnis & kasus tepi: Serah terima `checkout` membandingkan kondisi terhadap `checkin` untuk menghitung potongan deposit yang sah; potongan deposit > `deposit_amount` ditolak (`400`); foto bukti wajib minimal 1 untuk item bertanda rusak.
   - Selesai bila: Pengelola dan penghuni menyelesaikan daftar periksa masuk/keluar beserta foto, selisih kerusakan tercatat, dan potongan deposit terhubung ke penyelesaian kontrak.
   - Uji: Tes integrasi pembuatan `checkin`/`checkout`, validasi potongan deposit, RBAC, serta uji alur serah terima di mobile/web.
+  - Bukti (2026-12-08): Satu tabel `handovers` dengan daftar periksa JSONB (tanpa tabel `handover_items`). `web/src/server/handovers.test.ts` (8), matriks izin 3 aksi baru, `web/src/components/HandoverForm.test.tsx` (4). Dicoba di Chrome headless pada build produksi lokal dengan akun pengelola dan penghuni: masuk, setuju, keluar dengan foto dan potongan, setuju, tutup kontrak. Belum ada layar mobile.
 - [ ] **T2b.7 Daftar tunggu dan pemesanan kamar dengan uang muka**
   - Scope teknis: Tabel `waitlist_entries` dan `room_bookings` (`property_id`, `room_id` nullable untuk waitlist, `applicant_id`, `dp_amount`, `expires_at`, `status` enum `waiting|pending_dp|confirmed|expired|converted`); worker `pg-boss` untuk kedaluwarsa otomatis booking melewati `expires_at`; router tRPC `booking.*` (`joinWaitlist`, `createBooking`, `confirmDp`, `convertToContract`); layar web dan mobile untuk `Calon penghuni` dan `Pengelola`.
   - Aturan bisnis & kasus tepi: Penguncian baris kamar saat booking dibuat mencegah dua calon penghuni memesan kamar yang sama bersamaan (`409`); booking kedaluwarsa otomatis melepas kunci kamar; hanya `Calon penghuni` pemilik booking atau `Pengelola`/`Pemilik` yang dapat melihat detailnya.
@@ -381,6 +382,7 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 
 ## Pertanyaan terbuka
 
+- **Penghuni tidak menyetujui potongan.** Kontrak belum bisa ditutup dengan potongan; pengelola harus menolkan potongan atau memilih deposit hangus. Perlukah pemilik bisa memaksa dengan alasan tercatat?
 - **Worker mati di `/api/health`.** Saat ini dilaporkan `degraded` dengan HTTP 200 karena aplikasi inti tetap jalan. Bila pemantau harus langsung berbunyi, ubah menjadi 503.
 1. **Penyimpanan unggahan.** Bukti bayar dan foto tiket disimpan di disk lokal (`UPLOAD_DIR`, tidak ikut Git) sampai adaptor R2/S3 (T4.5). Perlu keputusan hosting sebelum produksi.
 2. **Hari jatuh tempo dan denda.** Jatuh tempo dibatasi tanggal 1-28 (denda dan keringanan sudah ada, T2b.3). Tagihan bulan pertama tidak diprorata. Perlu konfirmasi aturan bisnis pemilik.

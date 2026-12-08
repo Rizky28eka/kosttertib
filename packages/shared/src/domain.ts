@@ -73,3 +73,17 @@ export const MAX_DUE_DAY = 28;
 
 /** Ukuran kisi denah per lantai. */
 export const FLOOR_GRID = { cols: 8, rows: 12 } as const;
+
+export const HANDOVER_CONDITIONS = ["good", "damaged", "missing"] as const;
+export type HandoverCondition = (typeof HANDOVER_CONDITIONS)[number];
+export const HANDOVER_CONDITION_LABEL: Record<HandoverCondition, string> = {
+  good: "Baik",
+  damaged: "Rusak",
+  missing: "Tidak ada",
+};
+export type HandoverItem = {
+  name: string;
+  condition: HandoverCondition;
+  note: string;
+  photoIds: string[];
+};

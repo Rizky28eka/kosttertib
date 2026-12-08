@@ -39,6 +39,9 @@ export const ACTIONS = [
   "meter.manage",
   "expense.manage",
   "report.read",
+  "handover.list",
+  "handover.manage",
+  "handover.confirm",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -225,6 +228,28 @@ export const PERMISSIONS: Record<Action, Record<Role, Scope>> = {
     manager: "deny",
     technician: "deny",
     tenant: "deny",
+    prospect: "deny",
+  },
+  "handover.list": {
+    owner: "all",
+    manager: "all",
+    technician: "deny",
+    tenant: "own",
+    prospect: "deny",
+  },
+  "handover.manage": {
+    owner: "all",
+    manager: "all",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "deny",
+  },
+  // Persetujuan hanya oleh penghuni: pengelola tidak boleh menyetujui atas namanya.
+  "handover.confirm": {
+    owner: "deny",
+    manager: "deny",
+    technician: "deny",
+    tenant: "own",
     prospect: "deny",
   },
 };

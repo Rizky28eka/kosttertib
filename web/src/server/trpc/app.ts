@@ -2,6 +2,7 @@ import { router } from "./trpc";
 import { authRouter } from "./auth";
 import { propertiesRouter, roomsRouter } from "./rooms";
 import { floorsRouter } from "./floors";
+import { handoversRouter } from "./handovers";
 import { contractsRouter, staffRouter, tenantsRouter } from "./people";
 import { invoicesRouter, paymentsRouter } from "./billing";
 import {
@@ -19,6 +20,7 @@ export const appRouter = router({
   properties: propertiesRouter,
   rooms: roomsRouter,
   floors: floorsRouter,
+  handovers: handoversRouter,
   tenants: tenantsRouter,
   contracts: contractsRouter,
   invoices: invoicesRouter,

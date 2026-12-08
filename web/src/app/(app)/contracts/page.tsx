@@ -110,6 +110,7 @@ export default async function ContractsPage({
                         ]
                       }
                     </Badge>
+                    {c.depositDeducted > 0 && <div>Dipotong {rp(c.depositDeducted)}</div>}
                   </td>
                   <td>
                     <Badge tone={c.status === "active" ? "ok" : ""}>

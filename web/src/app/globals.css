@@ -336,3 +336,13 @@ button[aria-pressed="true"] {
     transition: none !important;
   }
 }
+fieldset.grid-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+article h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}

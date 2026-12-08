@@ -8,7 +8,7 @@ import {
   rupiahSchema,
 } from "@kosttertib/shared";
 import { permit, router } from "./trpc";
-import { contracts, rooms, sessions, tenants, users } from "../db/schema";
+import { contracts, rooms, sessions, tenants, users, handovers } from "../db/schema";
 import { audit } from "../audit";
 import { hashPassword } from "../lib-crypto";
 import { badRequest, conflict, mapDbError, notFound, tenantIdOf } from "./helpers";
@@ -160,10 +160,27 @@ export const contractsRouter = router({
         .limit(1);
       if (!before) notFound("Kontrak");
       if (before.status !== "active") badRequest("Kontrak sudah berakhir");
+      const [checkout] = await ctx.db
+        .select()
+        .from(handovers)
+        .where(and(eq(handovers.contractId, input.id), eq(handovers.type, "checkout")))
+        .limit(1);
+      // Potongan deposit hanya berlaku bila sudah disetujui penghuni.
+      let depositDeducted = 0;
+      if (input.depositOutcome === "returned" && checkout && checkout.deductionAmount > 0) {
+        if (!checkout.confirmedAt)
+          conflict("Potongan deposit menunggu persetujuan penghuni di serah terima keluar");
+        depositDeducted = checkout.deductionAmount;
+      }
       return ctx.db.transaction(async (tx) => {
         const [after] = await tx
           .update(contracts)
-          .set({ status: "ended", endedAt: new Date(), depositStatus: input.depositOutcome })
+          .set({
+            status: "ended",
+            endedAt: new Date(),
+            depositStatus: input.depositOutcome,
+            depositDeducted,
+          })
           .where(eq(contracts.id, input.id))
           .returning();
         await tx.update(rooms).set({ status: "available" }).where(eq(rooms.id, before.roomId));

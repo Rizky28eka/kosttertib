@@ -42,6 +42,14 @@ const CALLS: Record<Action, (c: Caller, w: W) => Promise<unknown>> = {
   "meter.manage": (c) => c.meters.list(),
   "expense.manage": (c) => c.expenses.list(),
   "report.read": (c) => c.reports.profitByRoom({ period: "2026-03" }),
+  "handover.list": (c) => c.handovers.list(),
+  "handover.manage": (c) =>
+    c.handovers.save({
+      contractId: randomUUID(),
+      type: "checkin",
+      items: [{ name: "Kasur", condition: "good" }],
+    }),
+  "handover.confirm": (c) => c.handovers.confirm({ id: randomUUID() }),
 };
 
 const codeOf = (p: Promise<unknown>) =>

@@ -16,6 +16,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { HandoverItem } from "@kosttertib/shared";
 
 export const roleEnum = pgEnum("role", ["owner", "manager", "technician", "tenant", "prospect"]);
 export const roomStatusEnum = pgEnum("room_status", ["available", "occupied", "maintenance"]);
@@ -231,11 +232,17 @@ export const contracts = pgTable(
     deposit: integer("deposit").notNull().default(0),
     depositStatus: depositStatusEnum("deposit_status").notNull().default("held"),
     status: contractStatusEnum("status").notNull().default("active"),
+    /** Potongan deposit dari serah terima keluar yang disetujui penghuni. */
+    depositDeducted: integer("deposit_deducted").notNull().default(0),
     endedAt: timestamp("ended_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
     // Satu kamar hanya boleh punya satu kontrak aktif; begitu pula satu penghuni.
+    check(
+      "contracts_deduction_range",
+      sql`${t.depositDeducted} >= 0 and ${t.depositDeducted} <= ${t.deposit}`,
+    ),
     uniqueIndex("contracts_one_active_room")
       .on(t.roomId)
       .where(sql`${t.status} = 'active'`),
@@ -514,3 +521,33 @@ export const serviceHeartbeats = pgTable("service_heartbeats", {
   name: varchar("name", { length: 40 }).primaryKey(),
   beatAt: timestamp("beat_at", { withTimezone: true }).notNull(),
 });
+
+export const handoverTypeEnum = pgEnum("handover_type", ["checkin", "checkout"]);
+
+/** Serah terima kamar; satu per jenis per kontrak, terkunci setelah disetujui penghuni. */
+export const handovers = pgTable(
+  "handovers",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    contractId: uuid("contract_id")
+      .notNull()
+      .references(() => contracts.id),
+    type: handoverTypeEnum("type").notNull(),
+    items: jsonb("items").$type<HandoverItem[]>().notNull(),
+    deductionAmount: integer("deduction_amount").notNull().default(0),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    confirmedBy: uuid("confirmed_by").references(() => users.id),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("handovers_contract_type_uq").on(t.contractId, t.type),
+    index("handovers_org_idx").on(t.orgId),
+    check("handovers_deduction_nonneg", sql`${t.deductionAmount} >= 0`),
+  ],
+);

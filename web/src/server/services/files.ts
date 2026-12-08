@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { files } from "../db/schema";
+import { contracts, files, handovers, tenants } from "../db/schema";
 import { env } from "../env";
 import type { AuthUser } from "./auth";
 
@@ -42,10 +42,34 @@ export async function saveUpload(db: Db, user: AuthUser, bytes: Uint8Array) {
 
 const STAFF = new Set(["owner", "manager", "technician"]);
 
-/** Staf dalam organisasi yang sama boleh membaca; lainnya hanya berkas miliknya sendiri. */
+/** Foto pada serah terima kontrak sendiri boleh dilihat penghuninya. */
+async function inOwnHandover(db: Db, user: AuthUser, fileId: string) {
+  const [row] = await db
+    .select({ id: handovers.id })
+    .from(handovers)
+    .innerJoin(contracts, eq(contracts.id, handovers.contractId))
+    .innerJoin(tenants, eq(tenants.id, contracts.tenantId))
+    .where(
+      and(
+        eq(tenants.userId, user.id),
+        sql`${handovers.items} @> ${JSON.stringify([{ photoIds: [fileId] }])}::jsonb`,
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+/**
+ * Staf dalam organisasi yang sama boleh membaca; lainnya hanya berkas miliknya sendiri
+ * atau foto serah terima kontraknya.
+ */
 export async function readUpload(db: Db, user: AuthUser, fileId: string) {
   const [f] = await db.select().from(files).where(eq(files.id, fileId)).limit(1);
-  if (!f || f.orgId !== user.orgId || !(STAFF.has(user.role) || f.uploaderId === user.id)) {
+  const allowed =
+    f &&
+    f.orgId === user.orgId &&
+    (STAFF.has(user.role) || f.uploaderId === user.id || (await inOwnHandover(db, user, fileId)));
+  if (!f || !allowed) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Berkas tidak ditemukan" });
   }
   return { mime: f.mime, bytes: await readFile(f.path) };

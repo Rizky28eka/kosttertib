@@ -3,8 +3,15 @@ import { TRPCError } from "@trpc/server";
 import { createContext } from "@/server/context";
 import { MAX_UPLOAD_BYTES, saveUpload } from "@/server/services/files";
 
-/** Unggah berkas (bukti bayar, foto tiket) untuk klien mobile: kirim byte mentah. */
+/** Unggah berkas untuk klien mobile dan formulir web: kirim byte mentah. */
 export async function POST(req: Request) {
+  // Cookie ikut terkirim dari subdomain lain pada domain yang sama, jadi asal wajib sama.
+  const origin = req.headers.get("origin");
+  if (origin && !req.headers.get("authorization")) {
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+    if (new URL(origin).host !== host)
+      return NextResponse.json({ error: "Asal permintaan ditolak" }, { status: 403 });
+  }
   const ctx = await createContext(req.headers);
   if (!ctx.user)
     return NextResponse.json({ error: "Silakan masuk terlebih dahulu" }, { status: 401 });
