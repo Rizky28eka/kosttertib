@@ -254,6 +254,27 @@ describe("pembayaran dengan bukti dan pencocokan (T2.4)", () => {
     expect((await t.invoices.list())[0]!.invoice.status).toBe("paid");
   });
 
+  it("dua bukti untuk tagihan yang sama: hanya satu yang bisa dikonfirmasi, juga bila serentak", async () => {
+    const { w, inv, proof } = await setup();
+    const t = callerFor(w.tenantUser);
+    const submit = () =>
+      t.payments.submit({ invoiceId: inv.id, amount: inv.total, proofFileId: proof.id });
+    const [a, b] = [await submit(), await submit()];
+    const mgr = callerFor(w.manager);
+    const results = await Promise.allSettled(
+      [a, b].map((p) => mgr.payments.review({ id: p.id, decision: "confirm" })),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const paid = (await mgr.payments.list({ invoiceId: inv.id, status: "confirmed" })).reduce(
+      (sum, r) => sum + r.payment.amount,
+      0,
+    );
+    expect(paid).toBe(inv.total);
+    // Sisanya tetap bisa ditolak.
+    const [left] = await mgr.payments.list({ invoiceId: inv.id, status: "pending" });
+    await mgr.payments.review({ id: left!.payment.id, decision: "reject", note: "ganda" });
+  });
+
   it("transfer wajib bukti; penolakan wajib alasan dan tidak melunasi", async () => {
     const { w, inv, proof } = await setup();
     const t = callerFor(w.tenantUser);

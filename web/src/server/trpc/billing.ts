@@ -4,6 +4,7 @@ import { PAYMENT_METHODS, periodSchema, rupiahSchema } from "@kosttertib/shared"
 import { permit, router } from "./trpc";
 import { contracts, invoices, payments, rooms, tenants } from "../db/schema";
 import { audit } from "../audit";
+import type { Db } from "../db/client";
 import { confirmedSum, generateMonthlyInvoices, settle } from "../services/invoicing";
 import { assertOwnFile } from "../services/files";
 import { badRequest, conflict, notFound, tenantIdOf } from "./helpers";
@@ -47,6 +48,18 @@ export const invoicesRouter = router({
       }),
     ),
 });
+
+/** Mengunci tagihan lalu memastikan pembayaran ini tidak membuatnya terbayar berlebih. */
+async function assertPayable(
+  tx: Parameters<Parameters<Db["transaction"]>[0]>[0],
+  invoiceId: string,
+  amount: number,
+) {
+  const [inv] = await tx.select().from(invoices).where(eq(invoices.id, invoiceId)).for("update");
+  if (!inv || inv.status !== "unpaid") conflict("Tagihan ini sudah tidak menunggu pembayaran");
+  if (amount > inv.total - (await confirmedSum(tx, invoiceId)))
+    conflict("Nominal melebihi sisa tagihan; tolak pembayaran ini");
+}
 
 export const paymentsRouter = router({
   list: permit("payment.list")
@@ -115,6 +128,8 @@ export const paymentsRouter = router({
       // Pengelola yang mencatat tunai langsung terkonfirmasi; penghuni selalu menunggu verifikasi.
       const direct = ctx.scope === "all" && input.method === "cash";
       return ctx.db.transaction(async (tx) => {
+        // Pencatatan tunai langsung melunasi, jadi sisa tagihan diperiksa ulang saat terkunci.
+        if (direct) await assertPayable(tx, input.invoiceId, input.amount);
         const [p] = await tx
           .insert(payments)
           .values({
@@ -167,6 +182,7 @@ export const paymentsRouter = router({
       if (!before) notFound("Pembayaran");
       if (before.status !== "pending") conflict("Pembayaran ini sudah diproses");
       return ctx.db.transaction(async (tx) => {
+        if (input.decision === "confirm") await assertPayable(tx, before.invoiceId, before.amount);
         const [after] = await tx
           .update(payments)
           .set({
