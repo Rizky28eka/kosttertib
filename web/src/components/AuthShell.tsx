@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Photo } from "./Photo";
 
-/** Kerangka halaman masuk dan daftar: formulir di satu sisi, foto di sisi lain. */
+/** Kerangka halaman masuk dan daftar: formulir di tengah, foto sebagai latar. */
 export function AuthShell({
   title,
   intro,
@@ -29,7 +29,7 @@ export function AuthShell({
         {children}
       </main>
       <div className="auth-photo" aria-hidden="true">
-        <Photo name="hero" ratio={3 / 4} alt="" sizes="50vw" />
+        <Photo name="hero" ratio={16 / 10} alt="" sizes="100vw" />
       </div>
     </div>
   );

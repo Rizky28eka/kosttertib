@@ -225,17 +225,9 @@ export function Landing() {
             </Link>
           </div>
           <div className="lp-meta">
-            <span>
-              Oleh Bolo Technology. Foto ilustrasi dari{" "}
-              <a href="https://unsplash.com" rel="noreferrer">
-                Unsplash
-              </a>
-              .
-            </span>
-            <span>
-              <Link href="/status">Status layanan</Link>
-              <Link href="/login">Masuk</Link>
-            </span>
+            <span>Oleh Bolo Technology</span>
+            <Link href="/status">Status layanan</Link>
+            <Link href="/login">Masuk</Link>
           </div>
           <p className="lp-wordmark" aria-hidden="true">
             {SITE.name}
