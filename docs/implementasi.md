@@ -322,6 +322,8 @@ Setiap integrasi memakai pola yang sama: antarmuka internal, adaptor nyata, adap
 - [ ] **T4.4 SMTP / Resend**
   - Hasil: Adaptor untuk: email verifikasi, reset kata sandi, dan laporan. Termasuk verifikasi tanda tangan webhook (bila ada), kunci idempoten, batas waktu, percobaan ulang, dan pencatatan.
   - Selesai bila: Tes memakai adaptor tiruan; satu uji manual dengan sandbox atau tier gratis tercatat; mematikan integrasi lewat konfigurasi tidak merusak aplikasi inti.
+  - Status (2026-12-08): sebagian. Adaptor SMTP untuk atur ulang kata sandi, diuji dengan server SMTP tiruan (`mail.test.ts`) dan uji browser. Belum: uji ke penyedia nyata, verifikasi email, laporan.
+
 - [ ] **T4.5 Cloudflare R2 / S3**
   - Hasil: Adaptor untuk: penyimpanan foto dan dokumen privat dengan tautan bertanda tangan. Termasuk verifikasi tanda tangan webhook (bila ada), kunci idempoten, batas waktu, percobaan ulang, dan pencatatan.
   - Selesai bila: Tes memakai adaptor tiruan; satu uji manual dengan sandbox atau tier gratis tercatat; mematikan integrasi lewat konfigurasi tidak merusak aplikasi inti.
@@ -357,9 +359,13 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 - [ ] **T6.1 Keamanan**
   - Hasil: Tinjauan terhadap daftar OWASP Top 10 dan OWASP MASVS (mobile): validasi input, injeksi, kontrol akses rusak, unggahan berkas, rahasia, dan CORS.
   - Selesai bila: Daftar periksa terisi dengan bukti; tidak ada temuan tinggi yang terbuka.
+  - Status (2026-12-08): sebagian, TIDAK dicentang. Temuan dan perbaikan di [keamanan.md](keamanan.md). Belum: konfigurasi server, MASVS, rilis.
+
 - [ ] **T6.2 Batas laju dan penyalahgunaan**
   - Hasil: Pembatasan laju pada masuk, pendaftaran, dan endpoint mahal.
   - Selesai bila: Tes beban kecil menunjukkan pembatasan bekerja dan layanan tetap responsif.
+  - Status (2026-12-08): sebagian. Batas laju di nginx dan di aplikasi untuk autentikasi, halaman publik, dan ekspor data. Belum: uji beban.
+
 - [ ] **T6.3 Cadangan dan pemulihan**
   - Hasil: Cadangan basis data terjadwal dan prosedur pemulihan tertulis.
   - Selesai bila: Pemulihan ke basis data kosong dicoba dan berhasil.
@@ -367,6 +373,8 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 - [ ] **T6.4 Observabilitas**
   - Hasil: Log terstruktur, pelacakan galat, dan pemeriksaan kesehatan (health check).
   - Selesai bila: Galat sengaja memunculkan peringatan yang bisa ditelusuri ke permintaannya.
+  - Status (2026-12-08): sebagian. `deploy/monitor.sh` + timer (digladi lokal: gagal, pulih, kanal mati) dan `.github/workflows/pantau.yml`. Belum: dipasang di server, kanal peringatan, pelacakan galat dengan ID permintaan.
+
 - [ ] **T6.5 Performa dan aksesibilitas**
   - Hasil: Anggaran performa (waktu muat, ukuran) dan pemeriksaan aksesibilitas web dan mobile.
   - Selesai bila: Angka tercatat dan memenuhi anggaran; tidak ada pelanggaran aksesibilitas berat.

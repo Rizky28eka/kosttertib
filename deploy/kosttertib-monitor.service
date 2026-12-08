@@ -1,0 +1,10 @@
+[Unit]
+Description=Pemantauan KostTertib
+
+[Service]
+Type=oneshot
+User=kosttertib
+SupplementaryGroups=systemd-journal
+ExecStart=/srv/kosttertib/current/deploy/monitor.sh
+# Keluar 1 berarti ada masalah; bukan kegagalan unit.
+SuccessExitStatus=1

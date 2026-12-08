@@ -1,0 +1,26 @@
+# Pemantau dari luar server: bila server mati, pemantau di server ikut mati.
+# GitHub mengirim email kepada pemilik repositori saat jalan terjadwal ini gagal.
+name: Pantau produksi
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Periksa situs
+        run: |
+          for i in 1 2 3; do
+            body="$(curl -sS -m 30 https://kosttertib.hellobolo.id/api/health || true)"
+            echo "$body"
+            case "$body" in *'"status":"operational"'*) exit 0 ;; esac
+            sleep 60
+          done
+          echo "::error::KostTertib tidak sehat atau tidak bisa diakses"
+          exit 1

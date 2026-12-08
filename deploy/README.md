@@ -67,8 +67,40 @@ Rollback tidak menurunkan skema, jadi migrasi harus tetap kompatibel dengan rili
 Folder rilis lama dan cadangan di server yang sama perlu dikelola: hapus rilis lama secara berkala,
 dan salin `/srv/kosttertib/backups` ke luar server.
 
+## Cadangan di luar server
+
+1. Pasang `gpg` dan `rclone`; buat tujuan di server lain atau layanan objek (R2, S3, SFTP):
+   `sudo -u kosttertib -H rclone config`.
+2. Buat sandi enkripsi dan **simpan salinannya di luar server** (tanpa sandi cadangan tidak bisa dibuka):
+   `openssl rand -base64 32 > /srv/kosttertib/shared/backup.sandi`, lalu `chmod 600`.
+3. Isi `.env`: `BACKUP_REMOTE=nama:folder` dan `BACKUP_PASSPHRASE_FILE=/srv/kosttertib/shared/backup.sandi`.
+4. Uji: `sudo systemctl start kosttertib-backup.service`.
+
+## Uji pemulihan
+
+Tidak menyentuh basis data aplikasi; memakai basis data sementara yang dibuang lagi.
+
+```bash
+sudo CREATE_DB='runuser -u postgres -- createdb -O kosttertib' DROP_DB='runuser -u postgres -- dropdb' \
+  /srv/kosttertib/current/deploy/restore-check.sh <db.dump[.gpg]> <uploads.tar.gz[.gpg]> [berkas-sandi]
+```
+
+## Pemantauan dan peringatan
+
+Dua lapis: di server tiap 5 menit (`monitor.sh`: situs, health, layanan, disk, umur cadangan,
+sertifikat, galat aplikasi) dan dari luar tiap jam (GitHub Actions `pantau.yml`, email ke pemilik
+repositori; memakai kuota menit Actions).
+
+```bash
+sudo cp current/deploy/kosttertib-monitor.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now kosttertib-monitor.timer
+```
+
+Kanal peringatan di `.env`: `ALERT_TELEGRAM_TOKEN` dan `ALERT_TELEGRAM_CHAT`, atau
+`ALERT_WEBHOOK_URL`. Tanpa itu peringatan hanya masuk journal.
+
 ## Belum tersedia
 
-- Pengiriman email: atur ulang kata sandi **belum berfungsi** di produksi (T4.4).
 - Berkas unggahan di disk server, belum di R2/S3 (T4.5).
-- Batas laju hanya di nginx (POST masuk/daftar, 10 per menit per IP); T6.2 belum selesai. Pendaftaran organisasi terbuka untuk umum.
+- Verifikasi email saat mendaftar; pendaftaran organisasi terbuka untuk umum.
+- Pemantau luar hanya tiap jam; untuk deteksi cepat pakai layanan pemantau khusus.
