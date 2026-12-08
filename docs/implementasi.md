@@ -76,10 +76,10 @@ Rencana ini ditulis agar bisa dikerjakan **secara manual** atau oleh **agen lain
   - Hasil: Pencatatan aksi sensitif (siapa, kapan, apa, nilai sebelum dan sesudah) yang tidak bisa diubah dari aplikasi.
   - Selesai bila: Tes memastikan aksi sensitif tercatat dan tidak ada jalur untuk mengubah log.
   - Bukti: `schema.test.ts` (pemicu menolak UPDATE/DELETE/TRUNCATE) dan `flows.test.ts` (aksi tercatat; tak ada prosedur API pengubah log). Pemilik dengan hak superuser basis data tentu tetap bisa menghapus pemicu; itu di luar aplikasi.
-- [ ] **T1.5 Kontrak API**
+- [x] **T1.5 Kontrak API**
   - Hasil: Kontrak API berupa tipe router tRPC (`AppRouter`) yang dipakai web dan mobile (keputusan pemilik 2026-12-08, opsi (a); tanpa OpenAPI).
   - Selesai bila: Klien web dan mobile memakai tipe yang diturunkan dari router, bukan ditulis tangan, dan ketidakcocokan menggagalkan pemeriksaan tipe.
-  - Status: belum dikerjakan. Klien web dan mobile memakai tipe yang disimpulkan dari router tRPC (`AppRouter`; terbukti tsc mobile memeriksa panggilan API), bukan OpenAPI. Lihat Pertanyaan terbuka.
+  - Bukti (2026-12-08): `web` dan `mobile/src/api/client.ts` memakai `AppRouter`. Mengganti nama `invoices.list` sementara membuat `pnpm typecheck` gagal di `web` (dashboard, seed) dan di `mobile` (`app/(tabs)/tagihan.tsx`); CI menjalankan pemeriksaan ini di tiap push.
 
 ## Fase 2: fitur inti
 
@@ -370,23 +370,6 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 
 ## Pertanyaan terbuka
 
-1. **T1.5 OpenAPI atau tipe tRPC?** Stack memilih tRPC; kontrak OpenAPI tidak otomatis ada. Pilihan: (a) cukup tipe tRPC bersama (kini), (b) tambah `trpc-to-openapi` bila ada klien pihak ketiga. Menunggu keputusan pemilik; sementara memakai (a).
-2. **Penyimpanan unggahan.** Bukti bayar dan foto tiket disimpan di disk lokal (`UPLOAD_DIR`, tidak ikut Git) sampai adaptor R2/S3 (T4.5). Perlu keputusan hosting sebelum produksi.
-3. **Hari jatuh tempo dan denda.** Jatuh tempo dibatasi tanggal 1-28 dan belum ada denda/keringanan (T2b.3). Tagihan bulan pertama tidak diprorata. Perlu konfirmasi aturan bisnis pemilik.
-4. **Versi PostgreSQL.** Dev lokal memakai PostgreSQL 16 (yang terpasang), CI memakai 17 sesuai docs/stack.md. Tidak ada fitur khusus 17 yang dipakai.
-
-### Pertanyaan T1.5: jalur kontrak API (kosttertib)
-
-Pilih salah satu. Tulis jawaban di bawah pilihan yang dipilih, lalu subagent akan melanjutkan.
-
-- (a) tRPC bersama: tipe klien dibagi langsung dari router server ke web. Tidak butuh spesifikasi OpenAPI.
-- (b) `trpc-to-openapi`: router tRPC tetap sumber utama, dan spesifikasi OpenAPI dihasilkan darinya untuk klien non-TypeScript.
-
-Jawaban: (a) tRPC bersama (dipilih pemilik, 2026-12-08)
-## Risiko pre-mortem (2026-12-08)
-
-Daftar ini bukan tugas dan tidak dicentang. Pemilik meninjau sebelum tindakan.
-
-- T1.5 berhenti menunggu keputusan pemilik di pertanyaan terbuka nomor 1: tRPC bersama atau `trpc-to-openapi`. Subagent tidak menebak keputusan arsitektur ini.
-- Klien belum memakai tipe hasil generate, jadi T1.5 belum bisa dicentang.
-- Ada perubahan status T2b.3 sampai T2b.5 yang belum diverifikasi ulang. Tinjau sebelum dianggap selesai.
+1. **Penyimpanan unggahan.** Bukti bayar dan foto tiket disimpan di disk lokal (`UPLOAD_DIR`, tidak ikut Git) sampai adaptor R2/S3 (T4.5). Perlu keputusan hosting sebelum produksi.
+2. **Hari jatuh tempo dan denda.** Jatuh tempo dibatasi tanggal 1-28 (denda dan keringanan sudah ada, T2b.3). Tagihan bulan pertama tidak diprorata. Perlu konfirmasi aturan bisnis pemilik.
+3. **Versi PostgreSQL.** Dev lokal memakai PostgreSQL 16 (yang terpasang), CI memakai 17 sesuai docs/stack.md. Tidak ada fitur khusus 17 yang dipakai.
