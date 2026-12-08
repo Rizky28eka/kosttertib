@@ -7,8 +7,10 @@ import { ACCESS_COOKIE } from "@/server/context";
 import { login, logout } from "@/server/services/auth";
 import { clearSessionCookies, setSessionCookies } from "@/lib/session";
 import { errMsg, str } from "@/lib/actions-util";
+import { allowAuthAttempt, TOO_MANY } from "@/lib/limit";
 
 export async function loginAction(fd: FormData) {
+  if (!(await allowAuthAttempt("login"))) redirect(`/login?e=${encodeURIComponent(TOO_MANY)}`);
   try {
     const email = emailSchema.parse(str(fd, "email"));
     const { tokens } = await login(getDb(), { email, password: String(fd.get("password") ?? "") });

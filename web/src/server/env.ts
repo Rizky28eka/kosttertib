@@ -31,6 +31,14 @@ const schema = z.object({
     .default("false")
     .transform((v) => v === "true"),
   APPLE_CLIENT_IDS: z.string().default(""),
+  // Email (atur ulang kata sandi). Tanpa SMTP_HOST email tidak dikirim.
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM: z.string().optional(),
+  /** Alamat publik untuk tautan di email. */
+  APP_URL: z.string().url().default("https://kosttertib.hellobolo.id"),
   UPLOAD_DIR: z.string().default("uploads"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
@@ -41,7 +49,12 @@ export type Env = z.infer<typeof schema>;
 export function parseEnv(source: Record<string, string | undefined>): Env {
   // `NAMA=` di .env berarti "tidak diisi", bukan teks kosong; tanpa ini nilai bawaan terlewati.
   const filled = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ""));
-  const result = schema.safeParse(filled);
+  const result = schema
+    .refine((e) => !e.SMTP_HOST || e.MAIL_FROM, {
+      path: ["MAIL_FROM"],
+      message: "MAIL_FROM wajib diisi bila SMTP_HOST dipakai",
+    })
+    .safeParse(filled);
   if (!result.success) {
     const lines = result.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`);
     throw new Error(

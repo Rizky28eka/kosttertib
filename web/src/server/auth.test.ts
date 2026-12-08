@@ -29,11 +29,13 @@ const code = async (p: Promise<unknown>) =>
     (e) => (e as { code: string }).code,
   );
 
+const tokenIn = (body: string) => body.match(/#token=([A-Za-z0-9_-]+)/)![1]!;
+
 describe("autentikasi (T1.2)", () => {
   let sent: string[] = [];
   beforeEach(() => {
     sent = [];
-    setMailer({ send: async (_to, _s, body) => void sent.push(body) });
+    setMailer({ enabled: true, send: async (_to, _s, body) => void sent.push(body) });
   });
 
   it("daftar organisasi menjadikan pendaftar pemilik; daftar publik selalu calon penghuni", async () => {
@@ -167,7 +169,7 @@ describe("autentikasi (T1.2)", () => {
     expect(sent).toHaveLength(0);
     await callerFor(null).auth.requestPasswordReset({ email });
     expect(sent).toHaveLength(1);
-    const token = sent[0]!.replace("token:", "");
+    const token = tokenIn(sent[0]!);
     await callerFor(null).auth.resetPassword({ token, next: "sandibaru123" });
     expect(await code(callerFor(null).auth.login({ email, password: "sandibaru123" }))).toBe("OK");
     expect(await code(callerFor(null).auth.resetPassword({ token, next: "lainlagi123" }))).toBe(
@@ -175,7 +177,7 @@ describe("autentikasi (T1.2)", () => {
     );
     // Kedaluwarsa
     await callerFor(null).auth.requestPasswordReset({ email });
-    const t2 = sent[1]!.replace("token:", "");
+    const t2 = tokenIn(sent[1]!);
     const { resetPassword } = await import("./services/auth");
     await expect(
       resetPassword(db, { token: t2, next: "xxxxxxxx11" }, new Date(Date.now() + 2 * 3600 * 1000)),

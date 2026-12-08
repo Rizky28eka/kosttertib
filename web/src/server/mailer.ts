@@ -1,17 +1,60 @@
-/** Adaptor email. Implementasi nyata (SMTP/Resend) menyusul di Fase 4; kini hanya log lokal. */
+import nodemailer from "nodemailer";
+import { env, type Env } from "./env";
+
+/** Adaptor email: SMTP bila dikonfigurasi, selain itu hanya dicatat. */
 export interface Mailer {
+  enabled: boolean;
   send(to: string, subject: string, body: string): Promise<void>;
 }
 
 export const consoleMailer: Mailer = {
-  async send(to, subject) {
-    // Isi email (berisi tautan/token) sengaja tidak dicetak.
-    console.log(`[mailer] email "${subject}" ke ${to} (adaptor log, tidak benar-benar terkirim)`);
+  enabled: false,
+  async send(_to, subject) {
+    // Isi dan penerima tidak dicetak: berisi token dan data pribadi.
+    console.warn(`[mailer] SMTP belum dikonfigurasi; email "${subject}" tidak dikirim`);
   },
 };
 
-let current: Mailer = consoleMailer;
-export const getMailer = () => current;
+export function createSmtpMailer(o: {
+  host: string;
+  port: number;
+  user?: string;
+  password?: string;
+  from: string;
+}): Mailer {
+  const local = o.host === "127.0.0.1" || o.host === "localhost";
+  const transport = nodemailer.createTransport({
+    host: o.host,
+    port: o.port,
+    secure: o.port === 465,
+    // Kredensial tidak pernah dikirim tanpa TLS ke server di luar mesin ini.
+    requireTLS: !local && o.port !== 465,
+    ignoreTLS: local,
+    auth: o.user ? { user: o.user, pass: o.password ?? "" } : undefined,
+    connectionTimeout: 10_000,
+    socketTimeout: 15_000,
+  });
+  return {
+    enabled: true,
+    async send(to, subject, text) {
+      await transport.sendMail({ from: o.from, to, subject, text });
+    },
+  };
+}
+
+export const mailerFromEnv = (e: Env): Mailer =>
+  e.SMTP_HOST
+    ? createSmtpMailer({
+        host: e.SMTP_HOST,
+        port: e.SMTP_PORT,
+        user: e.SMTP_USER,
+        password: e.SMTP_PASSWORD,
+        from: e.MAIL_FROM!,
+      })
+    : consoleMailer;
+
+let current: Mailer | undefined;
+export const getMailer = () => (current ??= mailerFromEnv(env()));
 export function setMailer(m: Mailer) {
   current = m;
 }

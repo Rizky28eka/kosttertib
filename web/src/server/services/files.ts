@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { TRPCError } from "@trpc/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { contracts, files, handovers, tenants } from "../db/schema";
+import { contracts, files, handovers, tenants, tickets } from "../db/schema";
 import { env } from "../env";
 import type { AuthUser } from "./auth";
 
@@ -40,7 +40,17 @@ export async function saveUpload(db: Db, user: AuthUser, bytes: Uint8Array) {
   return { id: row!.id, mime, size: bytes.length };
 }
 
-const STAFF = new Set(["owner", "manager", "technician"]);
+const STAFF = new Set(["owner", "manager"]);
+
+/** Teknisi hanya melihat foto tiket yang ditugaskan kepadanya. */
+async function onAssignedTicket(db: Db, user: AuthUser, fileId: string) {
+  const [row] = await db
+    .select({ id: tickets.id })
+    .from(tickets)
+    .where(and(eq(tickets.photoFileId, fileId), eq(tickets.assignedTo, user.id)))
+    .limit(1);
+  return Boolean(row);
+}
 
 /** Foto pada serah terima kontrak sendiri boleh dilihat penghuninya. */
 async function inOwnHandover(db: Db, user: AuthUser, fileId: string) {
@@ -68,7 +78,10 @@ export async function readUpload(db: Db, user: AuthUser, fileId: string) {
   const allowed =
     f &&
     f.orgId === user.orgId &&
-    (STAFF.has(user.role) || f.uploaderId === user.id || (await inOwnHandover(db, user, fileId)));
+    (STAFF.has(user.role) ||
+      f.uploaderId === user.id ||
+      (user.role === "technician" && (await onAssignedTicket(db, user, fileId))) ||
+      (await inOwnHandover(db, user, fileId)));
   if (!f || !allowed) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Berkas tidak ditemukan" });
   }

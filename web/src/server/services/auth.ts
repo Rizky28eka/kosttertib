@@ -17,6 +17,7 @@ import {
 } from "../integrations/social";
 import { hashPassword, hashToken, newToken, verifyPassword } from "../lib-crypto";
 import { getMailer } from "../mailer";
+import { env } from "../env";
 import { audit } from "../audit";
 import type { Role } from "@kosttertib/shared";
 
@@ -207,7 +208,13 @@ export async function refreshSession(
       refreshHash: hashToken(newRefresh),
       accessExpiresAt,
     })
-    .where(eq(sessions.id, s.id));
+    // Hanya pemakai pertama token ini yang berhasil memutarnya.
+    .where(and(eq(sessions.id, s.id), eq(sessions.refreshHash, s.refreshHash)))
+    .returning({ id: sessions.id })
+    .then((rows) => {
+      if (rows.length === 0)
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Sesi berakhir, silakan masuk lagi" });
+    });
   return {
     accessToken,
     refreshToken: newRefresh,
@@ -246,17 +253,42 @@ export async function changePassword(
   });
 }
 
+export const MAX_RESETS_PER_HOUR = 3;
+
 /** Selalu berhasil agar tidak membocorkan email yang terdaftar. */
 export async function requestPasswordReset(db: Db, email: string, now = new Date()) {
   const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (!user || !user.active) return;
+  const [recent] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(passwordResets)
+    .where(
+      and(
+        eq(passwordResets.userId, user.id),
+        gt(passwordResets.createdAt, new Date(now.getTime() - 3_600_000)),
+      ),
+    );
+  if ((recent?.n ?? 0) >= MAX_RESETS_PER_HOUR) return;
   const token = newToken();
   await db.insert(passwordResets).values({
     userId: user.id,
     tokenHash: hashToken(token),
     expiresAt: new Date(now.getTime() + RESET_TTL_MS),
   });
-  await getMailer().send(user.email, "Atur ulang kata sandi KostTertib", `token:${token}`);
+  // Token di bagian #: tidak ikut terkirim ke server sehingga tidak masuk log.
+  const link = `${env().APP_URL}/reset#token=${token}`;
+  const body = [
+    `Halo ${user.name},`,
+    "",
+    "Buka tautan berikut untuk membuat kata sandi baru. Berlaku 1 jam dan hanya sekali.",
+    link,
+    "",
+    "Abaikan email ini bila bukan Anda yang meminta; kata sandi Anda tidak berubah.",
+  ].join("\n");
+  // Tidak ditunggu agar lama respons tidak membedakan email terdaftar.
+  void getMailer()
+    .send(user.email, "Atur ulang kata sandi KostTertib", body)
+    .catch((e) => console.error("[mailer] gagal mengirim email atur ulang", e));
 }
 
 export async function resetPassword(
@@ -281,12 +313,24 @@ export async function resetPassword(
       message: "Tautan atur ulang tidak valid atau kedaluwarsa",
     });
   const [user] = await db.select().from(users).where(eq(users.id, r.userId)).limit(1);
+  const passwordHash = await hashPassword(input.next);
   await db.transaction(async (tx) => {
+    // Klaim token dulu agar tidak bisa dipakai dua kali bersamaan.
+    const claimed = await tx
+      .update(passwordResets)
+      .set({ usedAt: now })
+      .where(and(eq(passwordResets.id, r.id), isNull(passwordResets.usedAt)))
+      .returning({ id: passwordResets.id });
+    if (claimed.length === 0)
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Tautan atur ulang tidak valid atau kedaluwarsa",
+      });
+    await tx.update(users).set({ passwordHash }).where(eq(users.id, r.userId));
     await tx
-      .update(users)
-      .set({ passwordHash: await hashPassword(input.next) })
-      .where(eq(users.id, r.userId));
-    await tx.update(passwordResets).set({ usedAt: now }).where(eq(passwordResets.id, r.id));
+      .update(passwordResets)
+      .set({ usedAt: now })
+      .where(and(eq(passwordResets.userId, r.userId), isNull(passwordResets.usedAt)));
     await tx.delete(sessions).where(eq(sessions.userId, r.userId));
     if (user)
       await audit(tx, {

@@ -11,11 +11,12 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ e?: string }>;
+  searchParams: Promise<{ e?: string; ok?: string }>;
 }) {
-  const { e } = await searchParams;
+  const { e, ok } = await searchParams;
   return (
     <AuthShell title="Masuk ke KostTertib" intro="Lanjutkan mengelola kos Anda." error={e}>
+      {ok && <p role="status">Kata sandi sudah diganti. Silakan masuk.</p>}
       <form action={loginAction} className="auth-fields">
         <label>
           Email
@@ -27,6 +28,9 @@ export default async function LoginPage({
         </label>
         <button type="submit">Masuk</button>
       </form>
+      <p>
+        <Link href="/forgot">Lupa kata sandi?</Link>
+      </p>
       <p>
         <Link href="/register">Daftar sebagai pemilik kos baru</Link>
       </p>

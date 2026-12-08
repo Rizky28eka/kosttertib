@@ -15,10 +15,15 @@ export type Context = {
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
+    // Galat tak terduga bisa memuat query dan nilai parameternya: catat di server, jangan dikirim.
+    const internal = error.code === "INTERNAL_SERVER_ERROR";
+    if (internal) console.error("[trpc]", error.cause ?? error);
     return {
       ...shape,
+      ...(internal && { message: "Terjadi kesalahan di server. Coba lagi." }),
       data: {
         ...shape.data,
+        ...(internal && { stack: undefined }),
         zodIssues:
           error.cause instanceof ZodError ? error.cause.issues.map((i) => i.message) : null,
       },
