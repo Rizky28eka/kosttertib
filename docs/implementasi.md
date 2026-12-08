@@ -167,7 +167,8 @@ Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan den
   - Aturan bisnis & kasus tepi: Penguncian baris kamar saat booking dibuat mencegah dua calon penghuni memesan kamar yang sama bersamaan (`409`); booking kedaluwarsa otomatis melepas kunci kamar; hanya `Calon penghuni` pemilik booking atau `Pengelola`/`Pemilik` yang dapat melihat detailnya.
   - Selesai bila: Calon penghuni dapat masuk daftar tunggu atau memesan kamar dengan DP, booking otomatis kedaluwarsa jika DP telat, dan pengelola dapat mengonversi booking menjadi kontrak aktif.
   - Uji: Tes integrasi balapan booking paralel pada 1 kamar, worker kedaluwarsa booking, konversi ke kontrak, serta tes RBAC `Calon penghuni`.
-  - Bukti (2026-12-08): `web/src/server/bookings.test.ts` (8, termasuk dua calon berebut satu kamar), matriks izin 3 aksi baru. Dicoba di Chrome headless pada build produksi lokal: atur uang muka, daftar calon lewat `/join`, pesan, tandai uang muka, jadi kontrak. Kedaluwarsa dijalankan job tiap 10 menit dan juga saat data diakses. Uang muka diterima dan diverifikasi manual (belum lewat gerbang pembayaran). Belum ada layar mobile.
+  - Bukti (2026-12-08): `web/src/server/bookings.test.ts` (8, termasuk dua calon berebut satu kamar), matriks izin 3 aksi baru. Dicoba di Chrome headless pada build produksi lokal: atur uang muka, daftar calon lewat `/join`, pesan, tandai uang muka, jadi kontrak. Kedaluwarsa dijalankan job tiap 10 menit dan juga saat data diakses. Uang muka diterima dan diverifikasi manual (belum lewat gerbang pembayaran).
+  - Tambahan (2026-12-09): prioritas antrean dan penawaran kamar menjadi pemesanan (migrasi 0012), tes di `bookings.test.ts`; mobile: daftar, keluar, prioritas, tawarkan, diuji di `features/integration.test.ts`.
 
 ## Fase 2c: fitur kekinian (v2)
 
@@ -176,6 +177,7 @@ Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan den
   - Aturan bisnis & kasus tepi: Webhook diverifikasi tanda tangannya dan diproses idempoten agar panggilan duplikat/paralel tidak menggandakan pembayaran; nominal webhook wajib cocok dengan `payment_intent` dan `invoice`; bila `MIDTRANS_ENABLED=false`, sistem tetap berjalan normal memakai unggah bukti manual (`T2.4`).
   - Selesai bila: Penghuni membuat QRIS/VA di sandbox Midtrans, webhook sandbox otomatis melunasi tagihan, dan mematikan `MIDTRANS_ENABLED` tidak mengganggu pembayaran manual.
   - Uji: Tes integrasi webhook paralel/duplikat dan tanda tangan tidak valid dengan adaptor tiruan, uji manual sandbox Midtrans, serta uji alur layar bayar.
+  - Status (2026-12-09): sebagian. Ada: tabel `payment_intents` (migrasi 0013), mode `PAYMENT_SIMULATION=true` yang melunasi lewat penangan webhook bertanda tangan yang sama, tombol di web dan mobile; tes `online-payments.test.ts`, alur web dicoba di Chrome headless. Belum: virtual account, gambar QR dan hitung mundur untuk penyedia nyata, uji sandbox Midtrans (butuh kunci).
 - [ ] **T2c.2 Chat penghuni terpandu dan pengumuman terjadwal lewat WhatsApp**
   - Scope teknis: Adaptor WhatsApp Business Cloud API di balik `MessagingPort`; tabel `scheduled_broadcasts` dan `wa_message_logs` (`recipient_phone`, `template_name`, `idempotency_key`, `status`, `retry_count`); worker `pg-boss` untuk pengumuman terjadwal dan pengingat tagihan; halaman web penjadwalan siaran dan riwayat kirim.
   - Aturan bisnis & kasus tepi: Pesan keluar memakai template terpandu dengan batas laju per kos dan kunci idempoten agar tidak mengirim ganda saat retry; kegagalan API dicoba ulang dengan exponential backoff lalu ditandai `failed`; jika `WHATSAPP_ENABLED=false`, pengumuman tetap tampil di aplikasi tanpa galat.
@@ -281,7 +283,7 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Aturan bisnis & kasus tepi: Penghuni hanya melihat tagihan miliknya; tombol bayar QRIS nonaktif jika status sudah `paid` atau `MIDTRANS_ENABLED=false` (mengarahkan ke unggah bukti); state memuat, kosong, dan galat jaringan ditangani dengan tombol coba lagi.
   - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), penghuni melihat rincian tagihan hingga pembayaran QRIS sandbox terkonfirmasi, dengan tes komponen dan satu uji alur.
   - Uji: Tes komponen layar tagihan dan QRIS (memuat/kosong/galat/lunas), uji alur bayar dengan adaptor tiruan, serta uji di simulator/perangkat.
-  - Status: sebagian. Layar daftar tagihan penghuni ada (memuat/kosong/galat ditangani, tipe terperiksa). Belum: bayar QRIS (butuh T4.2), tes komponen, uji alur, dan dijalankan di perangkat.
+  - Status (2026-12-09): sebagian. Layar daftar tagihan, unggah bukti, dan QRIS simulasi ada. Belum: QRIS penyedia nyata, tes komponen layar, tombol diketuk di simulator, Android.
 - [ ] **T3.3 Ajukan tiket keluhan dengan foto**
   - Scope teknis: Layar buat tiket (`expo-image-picker` kamera/galeri, kompresi gambar sebelum unggah ke `/api/upload`, pilihan kategori dan prioritas) dan layar daftar/detail tiket penghuni (`ticket.create`, `ticket.list`) dengan badge status.
   - Aturan bisnis & kasus tepi: Maksimal 3 foto per tiket (terkompresi <= 2 MB/foto, format JPG/PNG/WebP); izin kamera/galeri diminta saat dibutuhkan dengan penjelasan jika ditolak; jika sinyal hilang, tiket dan referensi foto lokal masuk antrean luring (`T3.5`).
@@ -308,7 +310,8 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
 - [ ] **T3.8 Fitur lengkap dan layar per peran di mobile** (permintaan pemilik 2026-12-09)
   - Selesai bila: semua fitur web yang relevan tersedia sesuai matriks izin, lulus uji alur di simulator/perangkat, dan build rilis Android/iOS dibuat.
   - Status (2026-12-09): sebagian. Ada: menu, tab, dan Beranda menurut peran; serah terima (lihat, setujui, pemilik memaksa potongan); kontrak digital (baca, tanda tangan, batalkan draf); pemesanan (pesan, uang muka, batal); pembayaran (riwayat, konfirmasi/tolak); status keluhan; unduh dan hapus data. Bukti: tes logika dan komponen; `features/integration.test.ts` (3) terhadap server lokal; layar tiap peran dilihat di iOS Simulator. Tindakan dari layar belum diketuk langsung di simulator.
-  - Belum: membuat serah terima berfoto dan melihat fotonya; daftar tunggu; membuat draf kontrak, jadikan pemesanan kontrak, unduh PDF; unggah bukti bayar; QRIS; notifikasi; kelola kamar, penghuni, tagihan, laporan, pengaturan untuk pemilik/pengelola; mode luring; Android; build rilis.
+  - Tambahan (2026-12-09): periksa kamar berfoto dan melihat foto; unggah bukti bayar (foto) dan alasan penolakan; daftar tunggu; QRIS simulasi. `features/integration.test.ts` (6) lulus terhadap server lokal; layar serah terima dilihat di iOS Simulator. Formulir periksa kamar, unggah bukti, QRIS, kamera, dan galeri belum diketuk di simulator.
+  - Belum: membuat draf kontrak, jadikan pemesanan kontrak, unduh PDF; bukti berupa PDF; notifikasi; kelola kamar, penghuni, tagihan, laporan, pengaturan untuk pemilik/pengelola; mode luring; Android; build rilis.
 
 ## Fase 4: integrasi pihak ketiga
 
