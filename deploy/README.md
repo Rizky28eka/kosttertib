@@ -26,8 +26,8 @@ Status: skrip diuji secara lokal; **belum pernah dijalankan di server**.
    (`openssl rand -hex 32`), lalu `chmod 600`.
 5. Salin `*.service` dan `*.timer` ke `/etc/systemd/system/`, lalu
    `sudo systemctl daemon-reload && sudo systemctl enable kosttertib-web kosttertib-worker kosttertib-backup.timer`.
-6. Beri pengguna `kosttertib` hak sudo hanya untuk
-   `systemctl restart kosttertib-web kosttertib-worker`.
+6. Beri hak sudo sebatas me-restart dua layanan:
+   `sudo install -m 440 deploy/sudoers-kosttertib /etc/sudoers.d/kosttertib`.
 7. Rilis pertama (server perlu akses baca ke repositori, mis. deploy key):
 
    ```bash
@@ -57,4 +57,4 @@ dan salin `/srv/kosttertib/backups` ke luar server.
 
 - Pengiriman email: atur ulang kata sandi **belum berfungsi** di produksi (T4.4).
 - Berkas unggahan di disk server, belum di R2/S3 (T4.5).
-- Batas laju pendaftaran (T6.2); pendaftaran organisasi terbuka untuk umum.
+- Batas laju hanya di nginx (POST masuk/daftar, 10 per menit per IP); T6.2 belum selesai. Pendaftaran organisasi terbuka untuk umum.

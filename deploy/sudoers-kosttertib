@@ -1,0 +1,1 @@
+kosttertib ALL=(root) NOPASSWD: /usr/bin/systemctl restart kosttertib-web kosttertib-worker
