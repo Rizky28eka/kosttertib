@@ -137,6 +137,10 @@ export const properties = pgTable("properties", {
     .references(() => organizations.id),
   name: varchar("name", { length: 120 }).notNull(),
   address: text("address").notNull().default(""),
+  /** Halaman publik kamar kosong: alamat, saklar terbit, dan nomor yang boleh dihubungi. */
+  publicSlug: varchar("public_slug", { length: 60 }).unique(),
+  published: boolean("published").notNull().default(false),
+  contactPhone: varchar("contact_phone", { length: 30 }).notNull().default(""),
   createdAt: createdAt(),
 });
 
@@ -179,6 +183,8 @@ export const rooms = pgTable(
     floorId: uuid("floor_id").references(() => floors.id),
     gridX: integer("grid_x"),
     gridY: integer("grid_y"),
+    /** Foto untuk halaman publik; rujukan ke tabel files. */
+    photoFileId: uuid("photo_file_id"),
     createdAt: createdAt(),
   },
   (t) => [

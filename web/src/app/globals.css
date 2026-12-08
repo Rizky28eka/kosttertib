@@ -368,3 +368,32 @@ input[type="checkbox"] {
   height: 24px;
   min-height: 0;
 }
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 700;
+}
+.listing {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 14px;
+}
+.listing img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+section.card form.grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+}
+/* Isian berkas punya lebar bawaan yang bisa mendorong halaman ponsel. */
+label,
+input[type="file"] {
+  min-width: 0;
+  max-width: 100%;
+}

@@ -49,6 +49,7 @@ export const ACTIONS = [
   "agreement.list",
   "agreement.manage",
   "agreement.sign",
+  "listing.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -307,6 +308,13 @@ export const PERMISSIONS: Record<Action, Record<Role, Scope>> = {
     manager: "deny",
     technician: "deny",
     tenant: "own",
+    prospect: "deny",
+  },
+  "listing.manage": {
+    owner: "all",
+    manager: "all",
+    technician: "deny",
+    tenant: "deny",
     prospect: "deny",
   },
 };

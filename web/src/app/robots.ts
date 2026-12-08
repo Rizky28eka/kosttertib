@@ -10,6 +10,7 @@ const PRIVATE = [
   "/handovers",
   "/bookings",
   "/agreements",
+  "/listing",
   "/join",
   "/tenants",
   "/contracts",

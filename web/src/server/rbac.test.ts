@@ -56,6 +56,7 @@ const CALLS: Record<Action, (c: Caller, w: W) => Promise<unknown>> = {
   "handover.override": (c) =>
     c.handovers.override({ id: randomUUID(), reason: "Alasan untuk uji izin" }),
   "agreement.list": (c) => c.agreements.list(),
+  "listing.manage": (c) => c.listing.settings(),
   "agreement.manage": (c) => c.agreements.cancel({ id: randomUUID() }),
   "agreement.sign": (c) =>
     c.agreements.sign({

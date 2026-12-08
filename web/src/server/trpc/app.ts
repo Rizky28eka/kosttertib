@@ -5,6 +5,7 @@ import { floorsRouter } from "./floors";
 import { handoversRouter } from "./handovers";
 import { bookingsRouter } from "./bookings";
 import { agreementsRouter } from "./agreements";
+import { listingRouter } from "./listing";
 import { contractsRouter, staffRouter, tenantsRouter } from "./people";
 import { invoicesRouter, paymentsRouter } from "./billing";
 import {
@@ -25,6 +26,7 @@ export const appRouter = router({
   handovers: handoversRouter,
   bookings: bookingsRouter,
   agreements: agreementsRouter,
+  listing: listingRouter,
   tenants: tenantsRouter,
   contracts: contractsRouter,
   invoices: invoicesRouter,

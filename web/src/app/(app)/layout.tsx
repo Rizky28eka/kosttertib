@@ -18,6 +18,7 @@ const NAV: { href: string; label: string; action: Action }[] = [
   { href: "/finance", label: "Denda", action: "invoice.generate" },
   { href: "/meters", label: "Meter", action: "meter.manage" },
   { href: "/expenses", label: "Pengeluaran", action: "expense.manage" },
+  { href: "/listing", label: "Halaman publik", action: "listing.manage" },
   { href: "/tickets", label: "Tiket", action: "ticket.list" },
   { href: "/announcements", label: "Pengumuman", action: "announcement.list" },
   { href: "/staff", label: "Staf", action: "staff.manage" },

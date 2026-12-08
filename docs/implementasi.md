@@ -181,11 +181,12 @@ Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan den
   - Aturan bisnis & kasus tepi: Pesan keluar memakai template terpandu dengan batas laju per kos dan kunci idempoten agar tidak mengirim ganda saat retry; kegagalan API dicoba ulang dengan exponential backoff lalu ditandai `failed`; jika `WHATSAPP_ENABLED=false`, pengumuman tetap tampil di aplikasi tanpa galat.
   - Selesai bila: Pengelola menjadwalkan pengumuman dan pengingat tagihan ke sandbox WhatsApp, status terkirim/gagal tercatat di log, dan saklar mati menjaga aplikasi tetap normal.
   - Uji: Tes integrasi adaptor tiruan (retry, timeout, idempoten, saklar mati), verifikasi webhook status kirim, serta satu uji manual ke nomor uji sandbox.
-- [ ] **T2c.3 Halaman publik kamar kosong yang dapat dibagikan**
+- [x] **T2c.3 Halaman publik kamar kosong yang dapat dibagikan**
   - Scope teknis: Rute publik Next.js `/k/[slug]` (SSR/ISR dengan metadata Open Graph untuk pratinjau WhatsApp/sosial); endpoint publik `public.getPropertyListing` (hanya mengembalikan kamar berstatus `vacant`, foto kamar, fasilitas, harga, dan kontak kos); tombol salin tautan dan bagikan di dasbor `Pengelola`/`Pemilik`.
   - Aturan bisnis & kasus tepi: Tidak ada data sensitif (nama penghuni, kamar `occupied`, data keuangan) yang terekspos di endpoint publik; properti dengan publikasi nonaktif mengembalikan `404`; endpoint publik dilindungi rate limit.
   - Selesai bila: Tautan publik dapat dibuka tanpa login, menampilkan hanya kamar kosong beserta pratinjau OG yang valid, dan mengarahkan calon penghuni ke alur pemesanan (`T2b.7`).
   - Uji: Tes integrasi endpoint publik (memastikan kamar terisi dan data penghuni tidak bocor), tes `404` saat publikasi dimatikan, serta uji render halaman publik.
+  - Bukti (2026-12-08): `web/src/server/listing.test.ts` (7), aksi izin `listing.manage`. Pembatas laju di aplikasi: halaman 60 dan foto 120 permintaan per menit per alamat. Foto publik hanya selama kamar ditawarkan. Dicoba di Chrome headless pada build produksi lokal: terbitkan, unggah foto, buka tanpa login, pratinjau OG, 404, 429. Satu foto per kamar. Tombol pesan mengarah ke daftar calon penghuni (`/join`). Pratinjau belum diuji di WhatsApp sungguhan.
 
 ## Fase 2d: fitur lintas aplikasi
 

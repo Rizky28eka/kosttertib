@@ -71,6 +71,13 @@
       "when": 1796734438360,
       "tag": "0009_kontrak_digital",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796738657878,
+      "tag": "0010_halaman_publik",
+      "breakpoints": true
     }
   ]
 }
