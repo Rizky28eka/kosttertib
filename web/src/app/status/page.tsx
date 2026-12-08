@@ -3,7 +3,7 @@ import { getHealth, type Component, type State } from "@/server/services/health"
 import { Badge } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Status layanan | KostTertib" };
+export const metadata: Metadata = { title: "Status layanan", robots: { index: false } };
 
 const NAME: Record<Component["name"], string> = {
   database: "Basis data",

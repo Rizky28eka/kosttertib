@@ -250,6 +250,7 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Hasil: Halaman depan di `/` untuk pengunjung belum masuk, tema warna baru di web (referensi desain dari pemilik: hero gelap berfoto, kartu, aksen oranye), foto ilustrasi daring, metadata, Open Graph, data terstruktur, `robots.txt`, `sitemap.xml`, dan ikon.
   - Aturan: hanya mengklaim fitur yang sudah ada; tanpa testimoni, angka, atau daftar kos karangan; halaman di balik masuk tidak diindeks.
   - Selesai bila: Tes metadata lulus, halaman tampil benar di lebar 360px dan desktop tanpa galat konsol, kontras teks memenuhi WCAG AA, dan pemilik menyetujui tampilannya.
+  - Status (2026-12-08): dikerjakan, TIDAK dicentang sampai pemilik menyetujui tampilan. Desain menggabungkan 10 referensi pemilik tanpa meniru testimoni, ulasan, logo klien, atau angka pemakaian. Bukti: `web/src/app/seo.test.ts` (6); Chrome headless pada build produksi lokal, terang dan gelap, 360px dan 1280px: tanpa gulir samping, semua foto termuat, pemeriksaan kontras tanpa temuan, tanpa galat konsol. Pemeriksaan kontras tidak menilai teks di atas foto hero. Foto dimuat dari images.unsplash.com. Belum: dirilis ke produksi, Lighthouse, dan pendaftaran di Google Search Console.
 
 ## Fase 3: aplikasi mobile (React Native (Expo))
 

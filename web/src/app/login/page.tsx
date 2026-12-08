@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { loginAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: "Masuk",
+  robots: { index: false, follow: true },
+};
 
 export default async function LoginPage({
   searchParams,
@@ -8,14 +15,8 @@ export default async function LoginPage({
 }) {
   const { e } = await searchParams;
   return (
-    <main className="narrow">
-      <h1>Masuk ke KostTertib</h1>
-      {e && (
-        <p className="err" role="alert">
-          {e}
-        </p>
-      )}
-      <form action={loginAction} className="card" style={{ display: "grid", gap: 12 }}>
+    <AuthShell title="Masuk ke KostTertib" intro="Lanjutkan mengelola kos Anda." error={e}>
+      <form action={loginAction} className="auth-fields">
         <label>
           Email
           <input name="email" type="email" required autoComplete="username" />
@@ -29,6 +30,6 @@ export default async function LoginPage({
       <p>
         <Link href="/register">Daftar sebagai pemilik kos baru</Link>
       </p>
-    </main>
+    </AuthShell>
   );
 }

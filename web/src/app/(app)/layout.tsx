@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { can, ROLE_LABEL, type Action } from "@kosttertib/shared";
 import { requireUser } from "@/lib/session";
@@ -19,6 +20,9 @@ const NAV: { href: string; label: string; action: Action }[] = [
   { href: "/staff", label: "Staf", action: "staff.manage" },
   { href: "/audit", label: "Log audit", action: "audit.read" },
 ];
+
+// Halaman di balik masuk tidak untuk mesin pencari.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser();

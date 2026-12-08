@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { registerAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: "Daftarkan kos Anda",
+  description:
+    "Buat akun pemilik KostTertib untuk mencatat kamar, penghuni, tagihan, dan keluhan kos Anda.",
+  alternates: { canonical: "/register" },
+};
 
 export default async function RegisterPage({
   searchParams,
@@ -8,14 +17,12 @@ export default async function RegisterPage({
 }) {
   const { e } = await searchParams;
   return (
-    <main className="narrow">
-      <h1>Daftarkan kos Anda</h1>
-      {e && (
-        <p className="err" role="alert">
-          {e}
-        </p>
-      )}
-      <form action={registerAction} className="card" style={{ display: "grid", gap: 12 }}>
+    <AuthShell
+      title="Daftarkan kos Anda"
+      intro="Anda akan menjadi pemilik dari kos yang didaftarkan."
+      error={e}
+    >
+      <form action={registerAction} className="auth-fields">
         <label>
           Nama kos / usaha
           <input name="orgName" required minLength={2} />
@@ -43,6 +50,6 @@ export default async function RegisterPage({
       <p>
         <Link href="/login">Sudah punya akun? Masuk</Link>
       </p>
-    </main>
+    </AuthShell>
   );
 }
