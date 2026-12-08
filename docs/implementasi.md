@@ -86,34 +86,40 @@ Rencana ini ditulis agar bisa dikerjakan **secara manual** atau oleh **agen lain
 Setiap fitur dikerjakan sebagai potongan vertikal: basis data, API, web, mobile bila relevan, dan tes.
 
 - [x] **T2.1 Kamar, tipe, harga, fasilitas, dan status (kosong, terisi, perbaikan)**
-  - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
-  - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
-  - Uji: Tes integrasi API + satu uji alur di web.
+  - Scope teknis: Tabel `rooms` (`property_id`, `code`, `room_type`, `monthly_price`, `facilities` JSONB, `status` enum `vacant|occupied|maintenance`, indeks unik `(property_id, code)`); router tRPC `room.*` (`list`, `get`, `create`, `update`, `setStatus`) dengan validasi Zod di `packages/shared`; halaman web daftar dan form kamar (state memuat, kosong, galat, dan filter status).
+  - Aturan bisnis & kasus tepi: Hanya `Pemilik`/`Pengelola` yang dapat membuat atau mengubah kamar (`403` untuk `Teknisi`/`Penghuni`/`Calon penghuni`); kamar berstatus `occupied` dengan kontrak aktif tidak boleh diubah langsung ke `vacant` atau dihapus (`409`); semua mutasi diisolasi per `organization_id` dan dicatat di log audit.
+  - Selesai bila: CRUD kamar dan transisi status berjalan dari web/API oleh peran berwenang, ditolak server untuk peran lain, dan perubahan harga/status tercatat di log audit.
+  - Uji: Tes integrasi API (`flows.test.ts`, `rbac.test.ts`), tes lapisan HTTP (`http.test.ts`), dan uji alur web untuk tambah/ubah status kamar.
   - Bukti: `flows.test.ts` (kamar), `rbac.test.ts`, `src/app/api/http.test.ts`. Catatan: "uji alur di web" dipenuhi oleh tes lapisan HTTP, belum tes browser; tampilan mobile untuk kamar belum ada.
 - [x] **T2.2 Penghuni, kontrak, dan deposit**
-  - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
-  - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
-  - Uji: Tes integrasi API + satu uji alur di web.
+  - Scope teknis: Tabel `residents` dan `contracts` (`room_id`, `resident_id`, `start_date`, `end_date`, `monthly_rent`, `deposit_amount`, `deposit_status`, `status` enum `active|ended|terminated`, indeks parsial unik 1 kontrak `active` per kamar); router tRPC `resident.*` dan `contract.*` (`create`, `end`, `refundDeposit`); halaman web daftar penghuni, form kontrak, dan ringkasan deposit.
+  - Aturan bisnis & kasus tepi: Pembuatan kontrak aktif otomatis mengubah status kamar menjadi `occupied` dalam satu transaksi DB; kamar yang sudah memiliki kontrak aktif menolak kontrak baru (`409`); pengakhiran kontrak mengembalikan status kamar ke `vacant` dan mencatat status deposit (`held|refunded|forfeited`); `Penghuni` hanya dapat melihat kontrak miliknya sendiri.
+  - Selesai bila: Siklus hidup penghuni-kontrak-deposit berjalan atomik dari awal sampai pengakhiran oleh `Pemilik`/`Pengelola`, tanpa kamar ganda atau deposit negatif.
+  - Uji: Tes integrasi pembuatan kontrak paralel/ganda, pengakhiran dan pengembalian deposit, serta isolasi RBAC (`Penghuni` ditolak mengakses kontrak penghuni lain).
   - Bukti: `flows.test.ts` (kontrak, deposit, penghuni, staf). Catatan sama dengan T2.1.
 - [x] **T2.3 Tagihan bulanan otomatis (sewa, listrik, air, internet)**
-  - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
-  - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
-  - Uji: Tes integrasi API + satu uji alur di web.
+  - Scope teknis: Tabel `invoices` dan `invoice_items` (`contract_id`, `period_month`, `due_date`, `total_amount`, `status` enum `unpaid|partial|paid|overdue`, indeks unik `(contract_id, period_month)`); worker `pg-boss` terjadwal tanggal 1 pukul 01:00 WIB dengan job idempoten per periode; router tRPC `invoice.*` (`list`, `generatePeriod`, `getById`); halaman web daftar tagihan dan rincian komponen.
+  - Aturan bisnis & kasus tepi: Penagihan per kontrak per bulan dijamin tepat sekali lewat kunci unik meski job `pg-boss` atau pemicu manual berjalan bersamaan; kontrak yang belum mulai atau sudah berakhir pada periode target dilewati; `Penghuni` hanya melihat tagihan miliknya (`403`/`404` untuk tagihan lain).
+  - Selesai bila: Job bulanan dan pemicu manual menghasilkan tagihan beserta rincian sewa/listrik/air/internet tanpa duplikasi, dan dapat diakses sesuai peran.
+  - Uji: Tes integrasi `invoicing.test.ts` (eksekusi berurutan, 6 paralel, duplikasi job `pg-boss`), tes RBAC, dan uji alur web daftar tagihan.
   - Bukti: `invoicing.test.ts` (tepat sekali per kamar per bulan: dua kali berurutan, 6 bersamaan, dan isi job pg-boss dua kali). Worker `pnpm worker` mendaftarkan jadwal tgl 1 pukul 01:00 WIB (terlihat di `pgboss.schedule`; belum teramati menembak). Komponen tagihan listrik/air/internet tetap per kontrak; meter variabel menunggu T2b.4. Tampilan mobile: lihat T3.2.
 - [x] **T2.4 Pembayaran dengan bukti dan pencocokan otomatis**
-  - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
-  - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
-  - Uji: Tes integrasi API + satu uji alur di web.
+  - Scope teknis: Tabel `payments` (`invoice_id`, `amount`, `method`, `proof_url`, `status` enum `pending|confirmed|rejected`, `confirmed_by`, `confirmed_at`); endpoint unggah bukti `/api/upload` (validasi tipe MIME dan ukuran); router tRPC `payment.*` (`submit`, `confirm`, `reject`, `list`); halaman web unggah bukti (`Penghuni`) dan antrean verifikasi (`Pengelola`/`Pemilik`).
+  - Aturan bisnis & kasus tepi: Bukti bayar wajib untuk transfer manual; nominal <= 0 atau melebihi sisa tagihan ditolak (`400`/`409`); konfirmasi mengunci baris tagihan (`SELECT FOR UPDATE`), menandai `paid` otomatis bila total terkonfirmasi sama dengan `total_amount` atau `partial` bila cicilan; `Penghuni` dilarang mengonfirmasi pembayarannya sendiri (`403`).
+  - Selesai bila: Penghuni mengunggah bukti bayar, pengelola memverifikasi/menolak, dan status tagihan otomatis berubah sesuai nominal terkonfirmasi tanpa kondisi balap.
+  - Uji: Tes integrasi `flows.test.ts` (bukti wajib, cicilan, kelebihan nominal ditolak, konfirmasi melunasi, akses silang penghuni ditolak) dan uji alur web.
   - Bukti: `flows.test.ts` (bukti wajib, cicilan, kelebihan ditolak, konfirmasi melunasi, tagihan orang lain). Catatan: "pencocokan otomatis" = menandai nominal sama dengan sisa tagihan; konfirmasi otomatis lewat Midtrans/bank menunggu T4.2.
 - [x] **T2.5 Tiket keluhan dan perawatan dengan status**
-  - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
-  - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
-  - Uji: Tes integrasi API + satu uji alur di web.
+  - Scope teknis: Tabel `tickets` (`room_id`, `reporter_id`, `assignee_id`, `category`, `priority`, `description`, `photo_urls` JSONB, `status` enum `open|in_progress|resolved|closed`); router tRPC `ticket.*` (`create`, `assign`, `updateStatus`, `list`); halaman web daftar tiket untuk `Penghuni`, `Pengelola`, dan `Teknisi` (state memuat, kosong, galat).
+  - Aturan bisnis & kasus tepi: Transisi status tervalidasi (`open -> in_progress -> resolved -> closed`, menolak lompatan ilegal `409`); `Penghuni` hanya bisa membuat tiket untuk kamarnya sendiri dan melihat tiket miliknya; `Teknisi` hanya bisa melihat dan memperbarui tiket yang ditugaskan kepadanya (`403` untuk tiket lain).
+  - Selesai bila: Penghuni melapor keluhan dengan foto, pengelola menugaskan teknisi, dan teknisi/pengelola menandai selesai sesuai alur status yang sah.
+  - Uji: Tes integrasi transisi status, penugasan teknisi, cakupan data `Penghuni`/`Teknisi`, serta uji alur web.
   - Bukti: `flows.test.ts` (tiket: cakupan penghuni/teknisi, transisi status, penugasan, foto). Catatan sama dengan T2.1; mobile: lihat T3.3.
 - [x] **T2.6 Pengumuman dan aturan kos**
-  - Hasil: Endpoint, tampilan web, dan tampilan mobile (bila peran mobile memakainya) beserta validasi input.
-  - Selesai bila: Alur bisa dijalankan dari awal sampai akhir oleh peran yang berwenang, ditolak untuk yang lain, dan ada tes untuk aturan bisnisnya.
-  - Uji: Tes integrasi API + satu uji alur di web.
+  - Scope teknis: Tabel `announcements` dan `house_rules` (`property_id`, `title`, `body`, `is_pinned`, `published_at`, `created_by`); router tRPC `announcement.*` dan `houseRule.*` (`list`, `create`, `update`, `delete`); halaman web papan pengumuman dan aturan kos dengan tampilan baca untuk `Penghuni` dan editor untuk `Pemilik`/`Pengelola`.
+  - Aturan bisnis & kasus tepi: Hanya `Pemilik`/`Pengelola` yang boleh membuat, menyematkan, atau menghapus pengumuman/aturan (`403` untuk peran lain); `Penghuni` dan `Teknisi` hanya membaca item milik organisasinya yang sudah terbit; penghapusan tercatat di log audit.
+  - Selesai bila: Pengumuman dan aturan kos dapat diterbitkan pengelola/pemilik, langsung tampil bagi penghuni dalam organisasi yang sama, dan terisolasi antar kos.
+  - Uji: Tes integrasi CRUD pengumuman dan aturan kos, tes RBAC semua peran, serta uji alur web.
   - Bukti: `flows.test.ts` (pengumuman dan aturan kos). Catatan sama dengan T2.1.
 
 ## Fase 2b: fitur profesional (v1)
@@ -121,86 +127,121 @@ Setiap fitur dikerjakan sebagai potongan vertikal: basis data, API, web, mobile 
 Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan dengan nilai bagi pengguna.
 
 - [ ] **T2b.1 Beberapa properti dan lantai dengan denah kamar**
-  - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
-  - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
-  - Uji: Tes integrasi dan satu uji alur.
+  - Scope teknis: Tabel `properties` dan `floors` (`property_id`, `floor_number`, `name`, `layout_grid` JSONB berisi koordinat kamar); relasi `rooms.floor_id`; router tRPC `property.*` dan `floor.*` (`list`, `upsertFloorLayout`); halaman web pemilih properti aktif dan kanvas denah interaktif per lantai yang menampilkan status kamar.
+  - Aturan bisnis & kasus tepi: Nomor lantai unik per properti; koordinat kamar tidak boleh bertumpuk di grid lantai yang sama (`409`); penghapusan lantai/properti ditolak jika masih memiliki kamar atau kontrak aktif (`409`); seluruh query memfilter `organization_id` dan `property_id` yang diizinkan.
+  - Selesai bila: Pemilik/pengelola dapat menambah multi-properti, menyusun denah lantai, dan memantau okupansi visual per lantai di web.
+  - Uji: Tes integrasi keunikan lantai/koordinat dan proteksi hapus, tes RBAC, serta tes komponen kanvas denah web.
 - [ ] **T2b.2 Kontrak digital dengan tanda tangan dan perpanjangan otomatis**
-  - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
-  - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
-  - Uji: Tes integrasi dan satu uji alur.
+  - Scope teknis: Kolom tambahan pada `contracts` (`template_version`, `signed_pdf_url`, `resident_signature_hash`, `signed_at`, `auto_renew`, `renewal_notice_days`); worker `pg-boss` harian untuk mendeteksi kontrak mendekati `end_date` dan membuat perpanjangan otomatis; endpoint pembuatan PDF kontrak; layar web dan mobile penandatanganan digital.
+  - Aturan bisnis & kasus tepi: Kontrak berstatus `draft` tidak bisa menjadi `active` sebelum ditandatangani penghuni (`409`); tanda tangan mengunci isi pasal (hash SHA-256) sehingga perubahan nominal/tanggal setelah tanda tangan mewajibkan kontrak baru; perpanjangan otomatis idempoten dan dilewati jika penghuni mengajukan berhenti.
+  - Selesai bila: Penghuni menandatangani kontrak secara digital, PDF bertanda tangan tersimpan privat, dan kontrak `auto_renew` diperpanjang otomatis sesuai jadwal tanpa duplikasi.
+  - Uji: Tes integrasi alur tanda tangan dan verifikasi hash, tes worker perpanjangan otomatis (termasuk kasus batal), serta uji E2E tanda tangan.
 - [x] **T2b.3 Aturan denda dan keringanan yang dapat diatur, dengan persetujuan**
-  - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
-  - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
-  - Uji: Tes integrasi dan satu uji alur.
+  - Scope teknis: Tabel `late_fee_rules` (`organization_id`, `daily_rate_bps`/`fixed_daily`, `grace_days`, `max_cap`) dan `waiver_requests` (`invoice_id`, `requested_by`, `approved_by`, `amount`, `reason`, `status` enum `pending|approved|rejected`); job harian `pg-boss` menghitung denda deterministik setelah `due_date + grace_days`; router tRPC `finance.*` (`setLateFeeRule`, `requestWaiver`, `reviewWaiver`); halaman web pengaturan denda dan persetujuan keringanan.
+  - Aturan bisnis & kasus tepi: `Pengelola` dapat mengajukan keringanan, tetapi hanya `Pemilik` yang boleh menyetujui/menolak dan tidak boleh menyetujui pengajuannya sendiri (`403`/`409`); keringanan yang disetujui mengurangi sisa tagihan dan melunasi otomatis jika sisa == 0; perubahan aturan dan persetujuan masuk log audit.
+  - Selesai bila: Denda keterlambatan terhitung otomatis sesuai batas maksimum, pengajuan dan persetujuan keringanan berjalan sesuai pemisahan wewenang, dan tampil di web.
+  - Uji: Tes integrasi `finance.test.ts` (kalkulasi denda dengan batas, pengajuan oleh pengelola, penolakan self-approval, pelunasan oleh keringanan) serta uji alur web.
   - Bukti: `web/src/server/finance.test.ts` (denda per hari dengan batas, deterministik; pengajuan oleh pengelola, persetujuan oleh pemilik, tidak ada persetujuan sendiri; keringanan melunasi sisa). Hanya API dan tes; belum ada halaman web. Aturan denda per organisasi (pemilik), bukan per kontrak.
 - [x] **T2b.4 Pembacaan meter listrik dan air per kamar untuk tagihan variabel**
-  - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
-  - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
-  - Uji: Tes integrasi dan satu uji alur.
+  - Scope teknis: Tabel `utility_meters` dan `meter_readings` (`room_id`, `utility_type` enum `electricity|water`, `period_month`, `reading_value`, `photo_url`, `recorded_by`, indeks unik `(room_id, utility_type, period_month)`); integrasi ke generator tagihan `invoicing` (`(akhir - awal) * tarif`); router tRPC `meter.*` (`recordReading`, `listByRoom`); form input meter di web dan mobile (`Pengelola`/`Teknisi`).
+  - Aturan bisnis & kasus tepi: Angka meter baru tidak boleh lebih kecil dari pembacaan periode sebelumnya (`400`/`409`); jika belum ada pembacaan pada periode penagihan, sistem jatuh ke nominal tetap kontrak (fallback); satu periode hanya memiliki satu bacaan sah per utilitas per kamar.
+  - Selesai bila: Pengelola mencatat meter bulanan, selisih pemakaian otomatis masuk komponen tagihan variabel (atau fallback ke nominal tetap jika kosong), dan terlindungi dari angka mundur.
+  - Uji: Tes integrasi `finance.test.ts` (selisih x tarif, fallback tarif tetap, penolakan angka turun, isolasi organisasi) dan uji alur input meter web/mobile.
   - Bukti: `finance.test.ts` (selisih meter x tarif masuk tagihan, fallback ke nominal tetap, angka tidak boleh turun, isolasi). Hanya API; belum ada halaman web atau tampilan mobile.
 - [x] **T2b.5 Pencatatan pengeluaran dan laba per kamar**
-  - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
-  - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
-  - Uji: Tes integrasi dan satu uji alur.
+  - Scope teknis: Tabel `expenses` (`property_id`, `room_id` nullable untuk biaya bersama, `category`, `amount`, `incurred_at`, `receipt_url`, `created_by`); router tRPC `finance.*` (`recordExpense`, `roomProfitReport`); kalkulasi laba per kamar = pemasukan terkonfirmasi - biaya langsung kamar - alokasi rata biaya bersama properti; halaman web buku kas pengeluaran dan laporan laba per kamar.
+  - Aturan bisnis & kasus tepi: Laporan laba per kamar hanya dapat diakses `Pemilik` (`403` untuk `Pengelola`/`Teknisi`/`Penghuni`); pembagian biaya bersama memakai pembulatan ke bawah (integer rupiah) agar tidak melampaui total; mutasi pengeluaran dicatat di log audit.
+  - Selesai bila: Pengeluaran langsung dan bersama tercatat, serta laporan laba rugi per kamar dapat dilihat pemilik di web dengan angka akurat dan terisolasi per organisasi.
+  - Uji: Tes integrasi `finance.test.ts` (kalkulasi laba langsung + bersama, pembulatan, pembatasan akses `Pemilik`) dan uji komponen laporan web.
   - Bukti: `finance.test.ts` (laba per kamar = pemasukan terkonfirmasi - biaya langsung - bagian biaya bersama; laporan hanya pemilik). Biaya bersama dibagi rata, sisa bulat dibuang. Hanya API.
 - [ ] **T2b.6 Serah terima kamar dengan daftar periksa dan foto (masuk dan keluar)**
-  - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
-  - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
-  - Uji: Tes integrasi dan satu uji alur.
+  - Scope teknis: Tabel `handovers` dan `handover_items` (`contract_id`, `type` enum `checkin|checkout`, `checklist` JSONB kondisi item, `photo_urls` JSONB, `deduction_amount`, `signed_at`); router tRPC `handover.*` (`create`, `submitChecklist`, `confirm`); form serah terima berfoto di web dan mobile (`Pengelola` dan `Penghuni`).
+  - Aturan bisnis & kasus tepi: Serah terima `checkout` membandingkan kondisi terhadap `checkin` untuk menghitung potongan deposit yang sah; potongan deposit > `deposit_amount` ditolak (`400`); foto bukti wajib minimal 1 untuk item bertanda rusak.
+  - Selesai bila: Pengelola dan penghuni menyelesaikan daftar periksa masuk/keluar beserta foto, selisih kerusakan tercatat, dan potongan deposit terhubung ke penyelesaian kontrak.
+  - Uji: Tes integrasi pembuatan `checkin`/`checkout`, validasi potongan deposit, RBAC, serta uji alur serah terima di mobile/web.
 - [ ] **T2b.7 Daftar tunggu dan pemesanan kamar dengan uang muka**
-  - Hasil: Potongan vertikal: basis data, API, web, mobile bila relevan, dan dokumentasi.
-  - Selesai bila: Alur teruji dari awal sampai akhir untuk peran yang berwenang; ada tes untuk aturan bisnis dan kasus gagal.
-  - Uji: Tes integrasi dan satu uji alur.
+  - Scope teknis: Tabel `waitlist_entries` dan `room_bookings` (`property_id`, `room_id` nullable untuk waitlist, `applicant_id`, `dp_amount`, `expires_at`, `status` enum `waiting|pending_dp|confirmed|expired|converted`); worker `pg-boss` untuk kedaluwarsa otomatis booking melewati `expires_at`; router tRPC `booking.*` (`joinWaitlist`, `createBooking`, `confirmDp`, `convertToContract`); layar web dan mobile untuk `Calon penghuni` dan `Pengelola`.
+  - Aturan bisnis & kasus tepi: Penguncian baris kamar saat booking dibuat mencegah dua calon penghuni memesan kamar yang sama bersamaan (`409`); booking kedaluwarsa otomatis melepas kunci kamar; hanya `Calon penghuni` pemilik booking atau `Pengelola`/`Pemilik` yang dapat melihat detailnya.
+  - Selesai bila: Calon penghuni dapat masuk daftar tunggu atau memesan kamar dengan DP, booking otomatis kedaluwarsa jika DP telat, dan pengelola dapat mengonversi booking menjadi kontrak aktif.
+  - Uji: Tes integrasi balapan booking paralel pada 1 kamar, worker kedaluwarsa booking, konversi ke kontrak, serta tes RBAC `Calon penghuni`.
 
 ## Fase 2c: fitur kekinian (v2)
 
 - [ ] **T2c.1 Pembayaran QRIS dan virtual account dengan pencocokan otomatis**
-  - Hasil: Potongan vertikal dengan jalur cadangan bila bergantung pada layanan luar.
-  - Selesai bila: Berfungsi di perangkat nyata atau sandbox yang disebut; mematikan fitur lewat konfigurasi tidak merusak aplikasi inti.
+  - Scope teknis: Adaptor Midtrans (Core API QRIS dan VA) di balik antarmuka `PaymentGatewayPort`; tabel `payment_intents` (`invoice_id`, `external_id`, `method`, `qr_string`/`va_number`, `expires_at`, `idempotency_key`); webhook `/api/webhooks/midtrans` dengan verifikasi tanda tangan SHA-512; tampilan QRIS/VA dengan hitung mundur di web dan mobile (`T3.2`).
+  - Aturan bisnis & kasus tepi: Webhook diverifikasi tanda tangannya dan diproses idempoten agar panggilan duplikat/paralel tidak menggandakan pembayaran; nominal webhook wajib cocok dengan `payment_intent` dan `invoice`; bila `MIDTRANS_ENABLED=false`, sistem tetap berjalan normal memakai unggah bukti manual (`T2.4`).
+  - Selesai bila: Penghuni membuat QRIS/VA di sandbox Midtrans, webhook sandbox otomatis melunasi tagihan, dan mematikan `MIDTRANS_ENABLED` tidak mengganggu pembayaran manual.
+  - Uji: Tes integrasi webhook paralel/duplikat dan tanda tangan tidak valid dengan adaptor tiruan, uji manual sandbox Midtrans, serta uji alur layar bayar.
 - [ ] **T2c.2 Chat penghuni terpandu dan pengumuman terjadwal lewat WhatsApp**
-  - Hasil: Potongan vertikal dengan jalur cadangan bila bergantung pada layanan luar.
-  - Selesai bila: Berfungsi di perangkat nyata atau sandbox yang disebut; mematikan fitur lewat konfigurasi tidak merusak aplikasi inti.
+  - Scope teknis: Adaptor WhatsApp Business Cloud API di balik `MessagingPort`; tabel `scheduled_broadcasts` dan `wa_message_logs` (`recipient_phone`, `template_name`, `idempotency_key`, `status`, `retry_count`); worker `pg-boss` untuk pengumuman terjadwal dan pengingat tagihan; halaman web penjadwalan siaran dan riwayat kirim.
+  - Aturan bisnis & kasus tepi: Pesan keluar memakai template terpandu dengan batas laju per kos dan kunci idempoten agar tidak mengirim ganda saat retry; kegagalan API dicoba ulang dengan exponential backoff lalu ditandai `failed`; jika `WHATSAPP_ENABLED=false`, pengumuman tetap tampil di aplikasi tanpa galat.
+  - Selesai bila: Pengelola menjadwalkan pengumuman dan pengingat tagihan ke sandbox WhatsApp, status terkirim/gagal tercatat di log, dan saklar mati menjaga aplikasi tetap normal.
+  - Uji: Tes integrasi adaptor tiruan (retry, timeout, idempoten, saklar mati), verifikasi webhook status kirim, serta satu uji manual ke nomor uji sandbox.
 - [ ] **T2c.3 Halaman publik kamar kosong yang dapat dibagikan**
-  - Hasil: Potongan vertikal dengan jalur cadangan bila bergantung pada layanan luar.
-  - Selesai bila: Berfungsi di perangkat nyata atau sandbox yang disebut; mematikan fitur lewat konfigurasi tidak merusak aplikasi inti.
+  - Scope teknis: Rute publik Next.js `/k/[slug]` (SSR/ISR dengan metadata Open Graph untuk pratinjau WhatsApp/sosial); endpoint publik `public.getPropertyListing` (hanya mengembalikan kamar berstatus `vacant`, foto kamar, fasilitas, harga, dan kontak kos); tombol salin tautan dan bagikan di dasbor `Pengelola`/`Pemilik`.
+  - Aturan bisnis & kasus tepi: Tidak ada data sensitif (nama penghuni, kamar `occupied`, data keuangan) yang terekspos di endpoint publik; properti dengan publikasi nonaktif mengembalikan `404`; endpoint publik dilindungi rate limit.
+  - Selesai bila: Tautan publik dapat dibuka tanpa login, menampilkan hanya kamar kosong beserta pratinjau OG yang valid, dan mengarahkan calon penghuni ke alur pemesanan (`T2b.7`).
+  - Uji: Tes integrasi endpoint publik (memastikan kamar terisi dan data penghuni tidak bocor), tes `404` saat publikasi dimatikan, serta uji render halaman publik.
 
 ## Fase 2d: fitur lintas aplikasi
 
 Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
 
 - [ ] **T2d.1 Onboarding dengan data demo fiktif dan tur singkat**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Wizard onboarding web saat organisasi baru pertama kali masuk (`organization.onboarding_completed_at` nullable), tombol "Isi Data Demo Fiktif" (memanggil seeder terisolasi per organisasi, aman dihapus sekali klik) dan tur interaktif 4 langkah (Kamar, Kontrak, Tagihan, Tiket) dengan status tersimpan per pengguna.
+  - Aturan bisnis & kasus tepi: Data demo ditandai `is_demo = true` agar dapat dibersihkan sekaligus tanpa menyentuh data asli; hanya `Pemilik` yang dapat memicu atau menghapus data demo organisasinya (`403` untuk peran lain); pengisian ulang bersifat idempoten.
+  - Selesai bila: Pemilik baru dapat mencoba alur inti dengan data demo fiktif, menyelesaikan atau melewati tur, dan membersihkan data demo sebelum memakai data sungguhan.
+  - Uji: Tes integrasi pembuatan dan pembersihan data demo terisolasi per organisasi serta uji komponen langkah tur di web.
 - [ ] **T2d.2 Web dapat dipasang (PWA) dan responsif sampai ponsel kecil**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Berkas `manifest.webmanifest`, ikon aplikasi berbagai ukuran, Service Worker untuk caching aset statis dan halaman fallback luring; penyesuaian tata letak responsif Tailwind pada breakpoint `320px`–`375px` (tabel berubah menjadi kartu ringkas dan navigasi drawer).
+  - Aturan bisnis & kasus tepi: Service Worker dilarang men-cache respons API privat/terautentikasi di penyimpanan publik agar data tidak bocor antar sesi; logout wajib membersihkan cache lokal.
+  - Selesai bila: Aplikasi memenuhi syarat installability PWA di browser, tampil rapi tanpa gulir horizontal pada lebar 320px, dan alur inti tetap berjalan penuh di ponsel.
+  - Uji: Pemeriksaan Lighthouse PWA, uji responsivitas viewport `320px` pada halaman tagihan/kamar/tiket, dan verifikasi pembersihan cache saat logout.
 - [ ] **T2d.3 Pusat notifikasi: di dalam aplikasi, push, dan email, dengan preferensi per jenis**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Tabel `notifications` (`user_id`, `type`, `title`, `body`, `link_url`, `read_at`) dan `notification_preferences` (`user_id`, `type`, `in_app`, `push`, `email`); router tRPC `notification.*` (`list`, `markRead`, `markAllRead`, `updatePreferences`); dispatcher terpusat via `pg-boss` ke in-app, FCM (`T4.6`), dan Email (`T4.4`); panel notifikasi di web dan mobile.
+  - Aturan bisnis & kasus tepi: Preferensi per jenis per kanal dihormati sebelum pengiriman (kecuali email keamanan seperti reset kata sandi); pengguna hanya dapat membaca/mengubah notifikasi miliknya sendiri (`403`/`404` untuk milik orang lain); kegagalan push/email tidak membatalkan notifikasi in-app.
+  - Selesai bila: Kejadian inti (tagihan terbit, bayar dikonfirmasi, tiket diperbarui) memicu notifikasi sesuai preferensi pengguna dan dapat ditandai terbaca.
+  - Uji: Tes integrasi routing preferensi per kanal, isolasi pengguna, dan uji komponen panel notifikasi.
 - [ ] **T2d.4 Pencarian global dan palet perintah (Ctrl/Cmd+K)**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Endpoint tRPC `search.global` (PostgreSQL `ILIKE`/`pg_trgm` berindeks pada kamar, penghuni, tagihan, dan tiket); komponen Command Palette global (`Ctrl/Cmd+K`) dengan navigasi keyboard penuh, pengelompokan hasil per entitas, dan pintasan aksi cepat.
+  - Aturan bisnis & kasus tepi: Hasil pencarian wajib difilter sesuai `organization_id` dan hak akses peran (`Penghuni` tidak melihat penghuni lain atau laporan keuangan; `Teknisi` hanya tiket yang ditugaskan); query < 2 karakter di-debounce dan dibatasi maksimal 5 hasil per kategori.
+  - Selesai bila: Palet `Ctrl/Cmd+K` terbuka dari halaman mana pun, menampilkan hasil instan sesuai peran, dan dapat dinavigasi sepenuhnya dengan keyboard.
+  - Uji: Tes integrasi `search.global` untuk kebocoran lintas organisasi/peran dan uji komponen navigasi keyboard palet perintah.
 - [ ] **T2d.5 Impor dan ekspor CSV/XLSX dengan pratinjau dan laporan galat per baris**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Utilitas parser dan generator CSV/XLSX; endpoint `importExport.preview` (validasi skema Zod per baris, mengembalikan ringkasan valid vs galat beserta nomor baris dan kolom) dan `importExport.commit` (transaksi atomik); ekspor CSV/XLSX untuk daftar kamar, tagihan, dan pengeluaran.
+  - Aturan bisnis & kasus tepi: Ukuran berkas dibatasi (maks. 5 MB / 2.000 baris); formula injection (`=`, `+`, `-`, `@` di awal sel CSV) disanitasi saat ekspor; hanya `Pemilik`/`Pengelola` yang dapat mengimpor atau mengekspor data massal (`403` untuk peran lain).
+  - Selesai bila: Pengelola mengunggah berkas CSV/XLSX, melihat pratinjau dan galat per baris sebelum menyimpan, serta dapat mengunduh data ekspor yang aman.
+  - Uji: Tes unit sanitasi formula CSV dan validasi per baris, tes integrasi impor atomik, serta uji alur pratinjau di web.
 - [ ] **T2d.6 Riwayat perubahan (audit trail) yang bisa dibaca di antarmuka**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Endpoint tRPC `auditLog.list` dengan paginasi cursor, filter entitas (`room|contract|invoice|payment|ticket|rule`), aktor, dan rentang tanggal; komponen web pemirsa diff nilai sebelum-sesudah yang mudah dibaca dalam Bahasa Indonesia.
+  - Aturan bisnis & kasus tepi: Mengikuti `T1.4`, tabel `audit_logs` tetap append-only (dilindungi trigger DB); hanya `Pemilik` (dan `Pengelola` untuk entitas operasional yang diizinkan) yang dapat melihat log audit organisasinya (`403` untuk peran lain).
+  - Selesai bila: Pemilik dapat menelusuri, memfilter, dan membaca rincian perubahan sebelum-sesudah untuk setiap aksi sensitif langsung dari antarmuka web.
+  - Uji: Tes integrasi paginasi dan filter `auditLog.list`, verifikasi RBAC, serta uji komponen tampilan diff.
 - [ ] **T2d.7 Dua bahasa (Indonesia, Inggris), tema terang dan gelap, dan WCAG 2.2 AA**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Kamus i18n terstruktur (`id`, `en`) di `packages/shared`, `web`, dan `mobile` dengan pengalih bahasa tersimpan di preferensi pengguna; token tema terang/gelap (`light|dark|system`); audit komponen untuk kontras warna >= 4.5:1, focus ring terlihat, label ARIA, dan ukuran sentuh >= 44pt.
+  - Aturan bisnis & kasus tepi: Pergantian bahasa dan tema tidak menyebabkan kedipan (FOUC) atau hilangnya state formulir yang sedang diisi; teks antarmuka dipisahkan dari kode.
+  - Selesai bila: Seluruh alur inti dapat dijalankan dalam bahasa Indonesia dan Inggris pada tema terang maupun gelap, serta lolos pemeriksaan aksesibilitas otomatis tanpa pelanggaran berat.
+  - Uji: Tes unit kelengkapan kunci terjemahan (`id` vs `en`), serta pemeriksaan kontras dan aksesibilitas otomatis pada halaman inti.
 - [ ] **T2d.8 API publik dengan kunci API dan webhook keluar bertanda tangan**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Tabel `api_keys` (`organization_id`, `name`, `key_prefix`, `key_hash` SHA-256, `scopes`, `last_used_at`, `revoked_at`) dan `webhook_endpoints` (`url`, `secret_hash`, `events`, `is_active`) beserta `webhook_deliveries`; middleware REST API publik `/api/v1/*` (`Authorization: Bearer <key>`); worker `pg-boss` pengirim webhook bertanda tangan HMAC-SHA256 (`X-KostTertib-Signature`) dengan retry.
+  - Aturan bisnis & kasus tepi: Kunci API penuh hanya ditampilkan sekali saat pembuatan dan tidak disimpan plaintext; pencabutan kunci berlaku seketika; URL webhook wajib HTTPS dan memblokir IP privat/loopback (proteksi SSRF); hanya `Pemilik` yang dapat mengelola kunci API dan webhook (`403` untuk peran lain).
+  - Selesai bila: Pemilik membuat kunci API dan endpoint webhook, memanggil `/api/v1/rooms` atau `/api/v1/invoices`, dan menerima webhook bertanda tangan yang valid saat kejadian terjadi.
+  - Uji: Tes integrasi autentikasi/pencabutan kunci API, proteksi SSRF URL webhook, verifikasi HMAC-SHA256 dan retry pengiriman, serta tes RBAC.
 - [ ] **T2d.9 Paket langganan dan penagihan (sandbox) untuk versi layanan terkelola**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Tabel `subscription_plans` (`code`, `max_rooms`, `max_properties`, `features` JSONB, `monthly_price`) dan `organization_subscriptions` (`organization_id`, `plan_id`, `status` enum `trial|active|past_due|canceled`, `current_period_end`); middleware enforcement kuota kamar/properti saat membuat entitas baru; halaman web manajemen paket dan checkout sandbox.
+  - Aturan bisnis & kasus tepi: Penambahan kamar/properti melebihi kuota paket ditolak (`402`/`403`) dengan pesan upgrade jelas; downgrade ditolak jika jumlah kamar aktif saat ini melebihi batas paket target (`409`); status `past_due` memberi masa tenggang baca-saja sebelum memblokir pembuatan tagihan baru.
+  - Selesai bila: Organisasi dapat melihat paket, melakukan upgrade/perpanjangan di sandbox, dan batas kuota paket teruji ditegakkan di server.
+  - Uji: Tes integrasi enforcement batas kamar/properti, alur aktivasi langganan lewat webhook sandbox, dan penolakan downgrade melebihi kapasitas.
 - [ ] **T2d.10 Hak pengguna atas datanya: ekspor dan hapus akun sesuai UU Pelindungan Data Pribadi (UU PDP)**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Endpoint `privacy.exportMyData` (menghasilkan arsip JSON/ZIP berisi profil, kontrak, tagihan, pembayaran, dan tiket milik pengguna via job `pg-boss` + tautan unduh kedaluwarsa); endpoint `privacy.requestAccountDeletion` (verifikasi kata sandi, anonimisasi PII `name`, `email`, `phone` menjadi token anonim tanpa merusak integritas buku besar keuangan/log audit).
+  - Aturan bisnis & kasus tepi: Penghapusan akun `Pemilik` tunggal yang masih memiliki kontrak aktif atau tagihan terbuka ditolak sampai kepemilikan dialihkan atau kos ditutup (`409`); data transaksi keuangan tetap utuh secara akuntansi namun PII-nya dianonimkan; aksi ekspor dan hapus akun dicatat di log audit.
+  - Selesai bila: Pengguna dapat mengunduh seluruh data pribadinya dan menghapus/menganonimkan akunnya sendiri sesuai UU PDP tanpa merusak integritas relasi keuangan kos.
+  - Uji: Tes integrasi isi paket ekspor data (tidak memuat data pengguna lain), alur anonimisasi PII, dan penolakan hapus akun pemilik yang masih aktif.
 - [ ] **T2d.11 Halaman status dan pemeriksaan kesehatan layanan**
-  - Hasil: Komponen atau modul bersama beserta dokumentasinya.
-  - Selesai bila: Dipakai oleh minimal satu fitur inti dan teruji.
+  - Scope teknis: Endpoint `/api/health` (cek koneksi PostgreSQL, status antrean `pg-boss`, dan status adaptor eksternal yang aktif); halaman publik `/status` yang menampilkan status komponen (`operational|degraded|down`) serta waktu pemeriksaan terakhir tanpa membocorkan detail infrastruktur internal.
+  - Aturan bisnis & kasus tepi: Endpoint `/api/health` mengembalikan HTTP `200` jika DB dan worker sehat, serta `503` jika DB tidak terjangkau; kegagalan integrasi opsional (mis. WhatsApp/AI mati) menandai komponen tersebut `degraded` tanpa menjatuhkan status aplikasi inti; respons di-cache singkat (10–30 detik).
+  - Selesai bila: Pemantau eksternal dapat memeriksa `/api/health` dan pengguna dapat melihat status layanan secara real-time di `/status`.
+  - Uji: Tes integrasi `/api/health` pada kondisi sehat, DB gagal (`503`), dan adaptor opsional mati (`degraded`).
 
 ## Fase 3: aplikasi mobile (React Native (Expo))
 
@@ -221,19 +262,27 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Selesai bila: Tes verifikasi token dan penautan lulus dengan adapter tiruan; peran staf tidak bisa dibuat lewat masuk sosial; masuk sungguhan dicoba di perangkat dengan ID klien milik sendiri (bila belum, tandai belum terbukti).
   - Status: sebagian, TIDAK dicentang. Server: `auth.social` memverifikasi ID token (tanda tangan JWKS penyedia, `iss`, `aud` = ID klien dari `GOOGLE_CLIENT_IDS`/`APPLE_CLIENT_IDS`, `exp`, `nonce`; nonce Apple dalam bentuk SHA-256 diterima), menautkan lewat (penyedia, `sub`), menautkan ke akun lama hanya bila email terverifikasi dan sama serta perannya penghuni/calon penghuni, membuat akun baru hanya sebagai calon penghuni dengan kode kos, dan menolak staf (pemilik, pengelola, teknisi). Saklar `GOOGLE_SIGNIN_ENABLED`/`APPLE_SIGNIN_ENABLED` mati secara bawaan; tabel `social_identities` (migrasi 0003). Bukti: `web/src/server/social.test.ts` (12 lulus dengan adaptor tiruan berkunci lokal: token sah, kedaluwarsa, audiens salah, nonce salah, penerbit salah, saklar mati, akun baru, tautan ulang, email cocok, email belum terverifikasi, staf ditolak dan perannya tetap). Mobile: tombol Apple lalu Google berukuran sama dengan pemisah "atau" di layar masuk/daftar, tes komponen lulus. **Belum terbukti/belum tersambung:** SDK penyedia di perangkat belum dipasang (`unconfiguredSocialClient` menampilkan "belum tersedia"), karena ID klien Google dan konfigurasi Sign in with Apple milik pengguna belum ada; adaptor JWKS nyata belum pernah dicoba ke Google/Apple; melepas tautan di Pengaturan belum dibuat.
 - [ ] **T3.2 Penghuni melihat tagihan dan membayar QRIS**
-  - Hasil: Layar, state, dan pemanggilan API; kondisi kosong, memuat, dan galat ditangani.
-  - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), dengan tes widget/komponen dan satu uji alur.
+  - Scope teknis: Layar daftar dan detail tagihan di `mobile/` terhubung ke `invoice.list`/`getById`; integrasi tombol "Bayar QRIS" ke `payment.createQrisIntent` (`T2c.1`/`T4.2`) yang menampilkan kode QR, nominal, batas waktu, polling/WS status pelunasan, serta jalur cadangan unggah bukti manual (`T2.4`).
+  - Aturan bisnis & kasus tepi: Penghuni hanya melihat tagihan miliknya; tombol bayar QRIS nonaktif jika status sudah `paid` atau `MIDTRANS_ENABLED=false` (mengarahkan ke unggah bukti); state memuat, kosong, dan galat jaringan ditangani dengan tombol coba lagi.
+  - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), penghuni melihat rincian tagihan hingga pembayaran QRIS sandbox terkonfirmasi, dengan tes komponen dan satu uji alur.
+  - Uji: Tes komponen layar tagihan dan QRIS (memuat/kosong/galat/lunas), uji alur bayar dengan adaptor tiruan, serta uji di simulator/perangkat.
   - Status: sebagian. Layar daftar tagihan penghuni ada (memuat/kosong/galat ditangani, tipe terperiksa). Belum: bayar QRIS (butuh T4.2), tes komponen, uji alur, dan dijalankan di perangkat.
 - [ ] **T3.3 Ajukan tiket keluhan dengan foto**
-  - Hasil: Layar, state, dan pemanggilan API; kondisi kosong, memuat, dan galat ditangani.
-  - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), dengan tes widget/komponen dan satu uji alur.
+  - Scope teknis: Layar buat tiket (`expo-image-picker` kamera/galeri, kompresi gambar sebelum unggah ke `/api/upload`, pilihan kategori dan prioritas) dan layar daftar/detail tiket penghuni (`ticket.create`, `ticket.list`) dengan badge status.
+  - Aturan bisnis & kasus tepi: Maksimal 3 foto per tiket (terkompresi <= 2 MB/foto, format JPG/PNG/WebP); izin kamera/galeri diminta saat dibutuhkan dengan penjelasan jika ditolak; jika sinyal hilang, tiket dan referensi foto lokal masuk antrean luring (`T3.5`).
+  - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), penghuni dapat melampirkan foto dan memantau status tiket, dengan tes komponen dan satu uji alur.
+  - Uji: Tes komponen form tiket dan unggah foto (termasuk izin ditolak dan gagal unggah), uji alur buat tiket hingga tampil di daftar, serta uji di simulator/perangkat.
   - Status: sebagian. Layar buat tiket dengan foto (pilih foto, unggah ke /api/upload, daftar tiket) ada dan terperiksa tipe. Belum: tes komponen, uji alur, dan dijalankan di perangkat.
 - [ ] **T3.4 Pengelola menandai tiket selesai dari lokasi**
-  - Hasil: Layar, state, dan pemanggilan API; kondisi kosong, memuat, dan galat ditangani.
-  - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), dengan tes widget/komponen dan satu uji alur.
+  - Scope teknis: Layar daftar tugas lapangan untuk `Pengelola` dan `Teknisi` (filter status `open|in_progress`, detail kamar/lantai), aksi ubah status (`Mulai Kerjakan` -> `Tandai Selesai`) dengan unggah foto bukti perbaikan dan catatan ke `ticket.updateStatus`.
+  - Aturan bisnis & kasus tepi: `Teknisi` hanya melihat dan menyelesaikan tiket yang ditugaskan kepadanya; `Penghuni` tidak melihat layar/aksi penyelesaian ini; penandaan `resolved` mewajibkan catatan singkat atau foto bukti; transisi status ilegal ditolak server (`409`).
+  - Selesai bila: Berjalan di Android dan iOS (atau platform yang dituju), pengelola/teknisi dapat menyelesaikan tiket dari lokasi dengan foto bukti, dengan tes komponen dan satu uji alur.
+  - Uji: Tes komponen layar tugas lapangan (`Pengelola` vs `Teknisi`), uji alur penyelesaian tiket berfoto, dan uji penolakan status ilegal.
 - [ ] **T3.5 Luring dan sinkronisasi**
-  - Hasil: Tagihan terakhir dan kontrak tersimpan; tiket baru mengantre bila sinyal hilang.
-  - Selesai bila: Skenario mode pesawat diuji: aksi yang boleh luring tersimpan dan tidak hilang; yang tidak boleh ditolak dengan pesan jelas.
+  - Scope teknis: Penyimpanan lokal (`AsyncStorage`/SQLite lokal) untuk cache baca tagihan terakhir dan kontrak aktif; antrean mutasi luring (`offline_queue`) khusus pembuatan tiket baru beserta URI foto lokal; listener koneksi jaringan yang menyinkronkan antrean otomatis dengan kunci idempoten saat online kembali.
+  - Aturan bisnis & kasus tepi: Aksi sensitif keuangan (konfirmasi bayar, QRIS, ubah kontrak) dilarang saat luring dengan pesan jelas; tiket yang mengantre diberi label "Menunggu koneksi" dan tidak dikirim ganda saat rekoneksi; jika foto lokal hilang sebelum sinkronisasi, pengguna diminta memilih ulang.
+  - Selesai bila: Skenario mode pesawat diuji: tagihan terakhir dan kontrak tetap terbaca, tiket baru mengantre lalu otomatis terkirim saat online, dan aksi yang tidak boleh luring ditolak dengan pesan jelas.
+  - Uji: Tes unit `offline_queue` (idempoten, urutan FIFO, retry gagal) dan uji alur mode pesawat di simulator/perangkat.
 - [ ] **T3.6 Notifikasi push**
   - Hasil: Pendaftaran token perangkat, pengiriman dari server, dan preferensi per pengguna.
   - Selesai bila: Notifikasi sampai di perangkat nyata; pengguna bisa mematikan tiap jenis.
@@ -274,14 +323,20 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
   - Hasil: Klien Gemini tipis, pembatas laju per pengguna dan global, cache hasil, penyamaran data pribadi, dan saklar `AI_ENABLED`.
   - Selesai bila: Tes dengan penyedia tiruan: saat kuota habis atau AI mati, fitur jatuh ke jalur manual tanpa galat.
 - [ ] **T5.2 Draf pesan penagihan**
-  - Hasil: Prompt dan skema keluaran, jalur cadangan, dan tampilan yang menandai hasil sebagai saran. Pesan pengingat yang sopan dan sesuai riwayat pembayaran, disetujui pengelola sebelum dikirim.
-  - Selesai bila: Kumpulan contoh uji (normal, tepi, dan yang harus ditolak) lulus dengan penyedia tiruan; evaluasi kualitas manual atas contoh nyata dicatat.
+  - Scope teknis: Prompt terstruktur dan skema keluaran JSON Zod (`{ message, tone }`) di `web/src/server/ai/billingDraft.ts`; masukan ke Gemini hanya memakai ringkasan teranonimkan (keterlambatan hari, rentang tunggakan, riwayat telat tanpa nama/telepon/alamat); komponen UI "Buat Draf AI" di dialog penagihan dengan lencana "Saran AI — tinjau sebelum kirim" dan opsi edit manual.
+  - Aturan bisnis & kasus tepi: AI tidak pernah mengirim pesan otomatis tanpa persetujuan `Pengelola`/`Pemilik`; jika `AI_ENABLED=false`, kuota habis, atau keluaran gagal validasi Zod, sistem otomatis jatuh ke template pesan baku (jalur tanpa AI); hasil di-cache per `(invoice_id, bucket_hari_telat)`.
+  - Selesai bila: Kumpulan contoh uji (normal, telat berulang, dan prompt injection di catatan tagihan yang harus ditolak) lulus dengan penyedia tiruan; evaluasi kualitas manual atas contoh nyata dicatat.
+  - Uji: Tes unit penyamaran PII sebelum panggilan model, tes validasi skema dan fallback jalur manual dengan penyedia tiruan, serta uji komponen tombol draf di web.
 - [ ] **T5.3 Klasifikasi keluhan**
-  - Hasil: Prompt dan skema keluaran, jalur cadangan, dan tampilan yang menandai hasil sebagai saran. Kategori dan urgensi tiket dari teks bebas dan foto (misalnya bocor atau listrik).
-  - Selesai bila: Kumpulan contoh uji (normal, tepi, dan yang harus ditolak) lulus dengan penyedia tiruan; evaluasi kualitas manual atas contoh nyata dicatat.
+  - Scope teknis: Prompt multimodal (teks keluhan + foto opsional) dan skema keluaran JSON Zod (`{ category, urgency, suggestedAction }`) di `web/src/server/ai/ticketClassifier.ts`; dipanggil non-blocking saat tiket dibuat atau lewat tombol saran untuk `Pengelola`.
+  - Aturan bisnis & kasus tepi: Klasifikasi AI hanya mengisi saran kategori/urgensi yang dapat diubah pengelola; data pribadi penghuni disamarkan dari teks sebelum dikirim ke Gemini; jika AI mati atau gagal, tiket tetap tersimpan dengan kategori/urgensi manual.
+  - Selesai bila: Kumpulan contoh uji (bocor atap + foto, korsleting listrik, teks ambigu, dan teks manipulatif) lulus dengan penyedia tiruan; evaluasi kualitas manual atas contoh nyata dicatat.
+  - Uji: Tes unit skema klasifikasi dan sanitasi PII, tes jalur cadangan manual saat penyedia tiruan gagal/timeout, serta tes integrasi pembuatan tiket.
 - [ ] **T5.4 Ringkasan bulanan**
-  - Hasil: Prompt dan skema keluaran, jalur cadangan, dan tampilan yang menandai hasil sebagai saran. Ringkasan okupansi, tunggakan, dan keluhan berulang untuk pemilik.
-  - Selesai bila: Kumpulan contoh uji (normal, tepi, dan yang harus ditolak) lulus dengan penyedia tiruan; evaluasi kualitas manual atas contoh nyata dicatat.
+  - Scope teknis: Agregasi metrik anonim di server (persentase okupansi, rasio tagihan lunas, jumlah tunggakan, top-3 kategori keluhan) lalu dikirim ke `web/src/server/ai/monthlySummary.ts` dengan skema JSON Zod (`{ highlights, risks, recommendations }`); ditampilkan di dasbor `Pemilik` dengan label "Ringkasan AI" dan cache per `(organization_id, period_month)`.
+  - Aturan bisnis & kasus tepi: Hanya `Pemilik` yang dapat memicu/melihat ringkasan bulanan (`403` untuk peran lain); nama penghuni dan detail sensitif diagregasi sebelum masuk prompt; jika `AI_ENABLED=false` atau gagal, dasbor menampilkan kartu statistik deterministik tanpa narasi AI.
+  - Selesai bila: Kumpulan contoh uji (bulan normal, tunggakan tinggi, bulan kosong) lulus dengan penyedia tiruan; evaluasi kualitas manual atas contoh nyata dicatat.
+  - Uji: Tes unit agregasi tanpa PII dan validasi skema ringkasan, tes fallback kartu statistik deterministik, serta tes RBAC `Pemilik`.
 
 ## Fase 6: pengerasan
 
