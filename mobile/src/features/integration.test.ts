@@ -6,6 +6,7 @@ import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
 import { describe, expect, it } from "vitest";
 import type { AppRouter } from "../../../web/src/server/trpc/app";
+import { emptyItem, uploadPhotos } from "./handover-form";
 import { agreementCards, bookingCards, handoverCards, vacantCards, type Api } from "./cards";
 
 const BASE = process.env.KT_API;
@@ -25,6 +26,19 @@ async function as(email: string) {
   });
   return createTRPCClient<AppRouter>({ links: [link(r.tokens.accessToken)] }) as unknown as Api;
 }
+async function token(email: string) {
+  const anon = createTRPCClient<AppRouter>({ links: [link()] });
+  const r = await anon.auth.login.mutate({
+    email: `${email}@demo.kosttertib.test`,
+    password: PASSWORD,
+  });
+  return { authorization: `Bearer ${r.tokens.accessToken}` };
+}
+// PNG 1x1 piksel.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
 const act = (
   card: { actions: { label: string; run: (v: Record<string, string>) => unknown }[] },
   label: string,
@@ -49,6 +63,31 @@ describe.skipIf(!BASE)("integrasi mobile dengan server", () => {
     await expect(
       tenant.handovers.override.mutate({ id: h.id, reason: "tidak boleh sama sekali" }),
     ).rejects.toThrow(/berwenang/);
+  });
+
+  it("serah terima berfoto: unggah, simpan, dan hanya yang berhak melihat fotonya", async () => {
+    const mgr = await as("pengelola");
+    const auth = await token("pengelola");
+    const mine = (await (await as("penghuni2")).contracts.list.query())[0]!;
+    const items = await uploadPhotos(
+      [{ ...emptyItem(), name: "Jendela", condition: "damaged", newPhotos: ["a", "b"] }],
+      async () => {
+        const res = await fetch(`${BASE}/api/upload`, {
+          method: "POST",
+          headers: { ...auth, "content-type": "image/png" },
+          body: PNG,
+        });
+        return ((await res.json()) as { id: string }).id;
+      },
+      () => {},
+    );
+    await mgr.handovers.save.mutate({ contractId: mine.contract.id, type: "checkin", items });
+    const url = `${BASE}/api/files/${items[0]!.photoIds[0]}`;
+    const seen = await fetch(url, { headers: await token("penghuni2") });
+    expect(seen.status).toBe(200);
+    expect(Buffer.from(await seen.arrayBuffer()).equals(PNG)).toBe(true);
+    expect((await fetch(url, { headers: await token("penghuni1") })).status).not.toBe(200);
+    expect((await fetch(url)).status).not.toBe(200);
   });
 
   it("pemesanan: calon memesan, pengelola menandai uang muka; kontrak ditandatangani", async () => {

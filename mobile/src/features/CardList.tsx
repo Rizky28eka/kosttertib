@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { Field } from "../ui/components";
 import { PillButton, Status, Surface } from "../ui/kit";
+import { ServerPhotos } from "../ui/ServerPhotos";
 import type { CardAction, CardModel } from "./cards";
 
 /** Daftar kartu beserta tindakannya; isian dan konfirmasi dibuka di dalam kartu. */
@@ -68,6 +69,7 @@ function CardItem({
           {line}
         </Text>
       ))}
+      {!!card.photos?.length && <ServerPhotos photos={card.photos} />}
       {card.document && (
         <>
           <PillButton

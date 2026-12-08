@@ -1,5 +1,5 @@
 import { can, type Role } from "@kosttertib/shared";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { RefreshControl, ScrollView, Share } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,6 +19,7 @@ import { StateView } from "../../src/ui/components";
 import { Heading, PillButton, ScreenTitle } from "../../src/ui/kit";
 import { t } from "../../src/ui/strings";
 import { useAsync } from "../../src/ui/useAsync";
+import { useMe } from "../../src/ui/useMe";
 
 type Section = { title?: string; cards: CardModel[] };
 
@@ -87,6 +88,7 @@ export default function Fitur() {
   const router = useRouter();
   const { colors } = useTheme();
   const { top, bottom } = useSafeAreaInsets();
+  const { data: me } = useMe();
   const { data, error, loading, reload } = useAsync(async () => {
     const me = await api.auth.me.query();
     if (!menuFor(me.role).some((m) => m.key === key))
@@ -96,6 +98,12 @@ export default function Fitur() {
       router.replace("/login");
     });
   });
+  // Segarkan setelah kembali dari layar lain, misalnya formulir serah terima.
+  useFocusEffect(
+    React.useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
   const empty = !!data && key !== "data-saya" && data.every((s) => s.cards.length === 0);
 
   return (
@@ -112,6 +120,9 @@ export default function Fitur() {
     >
       <PillButton title="Kembali" tone="soft" onPress={() => router.back()} />
       <ScreenTitle>{featureTitle(key)}</ScreenTitle>
+      {key === "serah-terima" && me && can(me.role, "handover.manage") && (
+        <PillButton title="Periksa kamar" onPress={() => router.push("/serah-terima")} />
+      )}
       <StateView
         loading={loading && !data}
         error={error}

@@ -26,6 +26,7 @@ export type CardModel = {
   badge?: { text: string; tone?: "ok" | "warn" };
   lines: string[];
   document?: string;
+  photos?: { id: string; label: string }[];
   actions: CardAction[];
 };
 
@@ -77,6 +78,9 @@ export function handoverCards(
         ...(h.type === "checkout" ? [`Potongan deposit ${formatRupiah(h.deductionAmount)}`] : []),
         ...(h.overrideReason ? [`Alasan pemilik: ${h.overrideReason}`] : []),
       ],
+      photos: h.items.flatMap((i) =>
+        i.photoIds.map((id, n) => ({ id, label: `Foto ${n + 1} ${i.name}` })),
+      ),
       actions,
     };
   });

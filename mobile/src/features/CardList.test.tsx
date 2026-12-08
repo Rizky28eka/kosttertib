@@ -5,6 +5,12 @@ import { ThemeProvider } from "../theme/ThemeProvider";
 import { CardList } from "./CardList";
 import type { CardModel } from "./cards";
 
+// Komponen foto memanggil klien API (modul native); di sini cukup dipastikan ia menerima fotonya.
+vi.mock("../ui/ServerPhotos", () => ({
+  ServerPhotos: ({ photos }: { photos: { label: string }[] }) =>
+    React.createElement("Text", null, photos.map((p) => p.label).join(", ")),
+}));
+
 function render(card: CardModel, onDone = vi.fn()) {
   let r!: TestRenderer.ReactTestRenderer;
   act(() => {
@@ -36,6 +42,10 @@ const card = (over: Partial<CardModel["actions"][number]> = {}): CardModel => ({
 });
 
 describe("daftar kartu", () => {
+  it("kartu berfoto menampilkan fotonya", () => {
+    const s = render({ ...card(), photos: [{ id: "p1", label: "Foto 1 Kasur" }] });
+    expect(s.text()).toContain("Foto 1 Kasur");
+  });
   it("tindakan berkonfirmasi baru jalan pada ketukan kedua", async () => {
     const run = vi.fn(async () => {});
     const s = render(card({ run, confirm: "Yakin?" }));

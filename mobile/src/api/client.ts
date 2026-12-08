@@ -123,6 +123,15 @@ export async function uploadFile(uri: string): Promise<string> {
   return body.id;
 }
 
+/** Sumber gambar untuk berkas privat: alamat server beserta token sesi. */
+export async function fileSource(id: string) {
+  const token = await session.accessToken();
+  return {
+    uri: `${API_URL}/api/files/${id}`,
+    headers: { authorization: `Bearer ${token ?? ""}` },
+  };
+}
+
 export function errorMessage(e: unknown): string {
   const m = (e as { message?: string })?.message;
   if (!m || /network|fetch|failed/i.test(m))
