@@ -9,7 +9,10 @@ import React, { useState } from "react";
 import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { api, errorMessage, uploadFile } from "../../src/api/client";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { Body, Button, Card, Field, Pill, StateView } from "../../src/ui/components";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Body, Field, StateView } from "../../src/ui/components";
+import { Icon } from "../../src/ui/Icon";
+import { Chip, Heading, PillButton, ScreenTitle, Status, Surface } from "../../src/ui/kit";
 import { t } from "../../src/ui/strings";
 import { useAsync } from "../../src/ui/useAsync";
 
@@ -25,6 +28,8 @@ export default function Tiket() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const { top } = useSafeAreaInsets();
   const rows = data ?? [];
 
   async function pickPhoto() {
@@ -47,6 +52,7 @@ export default function Tiket() {
       setDescription("");
       setPhoto(null);
       setCategory("other");
+      setWriting(false);
       Alert.alert(t.tickets.sent);
       await reload();
     } catch (e) {
@@ -59,74 +65,76 @@ export default function Tiket() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: 20, paddingTop: top + 12, paddingBottom: 130, gap: 14 }}
       keyboardShouldPersistTaps="handled"
     >
-      <Card>
-        <Text
-          accessibilityRole="header"
-          style={{ color: colors.text, fontWeight: "700", fontSize: 16 }}
-        >
-          {t.tickets.newTitle}
-        </Text>
-        <Field label={t.tickets.title} value={title} onChangeText={setTitle} maxLength={160} />
-        <Field
-          label={t.tickets.description}
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          maxLength={2000}
-        />
-        <Text style={{ color: colors.muted }}>{t.tickets.category}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {TICKET_CATEGORIES.map((c) => (
-            <Pressable
-              key={c}
-              accessibilityRole="button"
-              accessibilityState={{ selected: c === category }}
-              accessibilityLabel={TICKET_CATEGORY_LABEL[c]}
-              onPress={() => setCategory(c)}
-              style={{
-                minHeight: 44,
-                paddingHorizontal: 14,
-                justifyContent: "center",
-                borderRadius: 999,
-                borderWidth: 1,
-                borderColor: c === category ? colors.brand : colors.line,
-                backgroundColor: c === category ? colors.brand : "transparent",
-              }}
-            >
-              <Text style={{ color: c === category ? colors.brandText : colors.text }}>
-                {TICKET_CATEGORY_LABEL[c]}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        {photo && (
-          <Image
-            source={{ uri: photo }}
-            accessibilityLabel="Foto keluhan"
-            style={{ width: "100%", height: 160, borderRadius: 8 }}
+      <ScreenTitle sub="Lapor kerusakan dan pantau pengerjaannya.">Keluhan</ScreenTitle>
+      {!writing ? (
+        <PillButton title={t.tickets.newTitle} onPress={() => setWriting(true)} />
+      ) : (
+        <Surface>
+          <Heading>{t.tickets.newTitle}</Heading>
+          <Field label={t.tickets.title} value={title} onChangeText={setTitle} maxLength={160} />
+          <Field
+            label={t.tickets.description}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            maxLength={2000}
           />
-        )}
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Button
-            title={photo ? t.tickets.removePhoto : t.tickets.addPhoto}
+          <Text style={{ color: colors.muted }}>{t.tickets.category}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {TICKET_CATEGORIES.map((c) => (
+              <Chip
+                key={c}
+                label={TICKET_CATEGORY_LABEL[c]}
+                selected={c === category}
+                onPress={() => setCategory(c)}
+              />
+            ))}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={photo ? t.tickets.removePhoto : t.tickets.addPhoto}
             onPress={photo ? () => setPhoto(null) : pickPhoto}
-            secondary
-          />
-          <Button
+            style={{
+              minHeight: 96,
+              borderRadius: 20,
+              borderWidth: 1.5,
+              borderStyle: "dashed",
+              borderColor: colors.line,
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              overflow: "hidden",
+            }}
+          >
+            {photo ? (
+              <Image
+                source={{ uri: photo }}
+                accessibilityLabel="Foto keluhan"
+                style={{ width: "100%", height: 170 }}
+              />
+            ) : (
+              <Icon name="camera" color={colors.muted} size={28} />
+            )}
+            <Text style={{ color: colors.muted, paddingBottom: photo ? 8 : 0 }}>
+              {photo ? t.tickets.removePhoto : t.tickets.addPhoto}
+            </Text>
+          </Pressable>
+          {formError && (
+            <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+              {formError}
+            </Text>
+          )}
+          <PillButton
             title={busy ? t.common.loading : t.tickets.submit}
             onPress={submit}
             disabled={busy || title.trim().length < 3}
           />
-        </View>
-        {formError && (
-          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-            {formError}
-          </Text>
-        )}
-      </Card>
+          <PillButton title="Batal" tone="soft" onPress={() => setWriting(false)} />
+        </Surface>
+      )}
 
       <StateView
         loading={loading && !data}
@@ -137,14 +145,14 @@ export default function Tiket() {
         retryLabel={t.invoices.retry}
       />
       {rows.map((tk) => (
-        <Card key={tk.id}>
-          <Body bold>{tk.title}</Body>
-          {tk.description ? <Body muted>{tk.description}</Body> : null}
-          <Pill
+        <Surface key={tk.id}>
+          <Status
             text={TICKET_STATUS_LABEL[tk.status as TicketStatus]}
             tone={tk.status === "done" ? "ok" : tk.status === "in_progress" ? "warn" : undefined}
           />
-        </Card>
+          <Text style={{ color: colors.text, fontSize: 17, fontWeight: "800" }}>{tk.title}</Text>
+          {tk.description ? <Body muted>{tk.description}</Body> : null}
+        </Surface>
       ))}
     </ScrollView>
   );

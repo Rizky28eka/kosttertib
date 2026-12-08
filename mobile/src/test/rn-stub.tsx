@@ -20,3 +20,5 @@ export const StyleSheet = { create: <T,>(x: T) => x, absoluteFill: {} };
 export const testState = { scheme: "light" as "light" | "dark" };
 export const useColorScheme = () => testState.scheme;
 export type TextInputProps = Record<string, unknown>;
+export const Image = host("Image");
+export const RefreshControl = host("RefreshControl");

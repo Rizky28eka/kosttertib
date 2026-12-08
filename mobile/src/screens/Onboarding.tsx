@@ -15,7 +15,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const last = i === slides.length - 1;
   const Art = ART[i]!;
   const art =
-    scheme === "dark" ? { ink: "#1B5A49", soft: "#12302A" } : { ink: "#0B1A16", soft: "#D5EEE6" };
+    scheme === "dark" ? { ink: "#1B5A49", soft: "#1A281F" } : { ink: "#14251B", soft: "#E2E6D5" };
   const slide = slides[i]!;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.authBg }}>

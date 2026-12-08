@@ -9,13 +9,13 @@ export default function Login() {
     <AuthScreen
       onLogin={async (email, password) => {
         const err = await doLogin(email, password);
-        if (!err) router.replace("/(tabs)/tagihan");
+        if (!err) router.replace("/(tabs)/beranda");
         return err;
       }}
       onRegister={doRegister}
       onSocial={async (provider, orgSlug) => {
         const err = await doSocial(provider, orgSlug);
-        if (!err) router.replace("/(tabs)/tagihan");
+        if (!err) router.replace("/(tabs)/beranda");
         return err;
       }}
       onForgot={() => router.push("/lupa-sandi")}

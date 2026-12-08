@@ -6,7 +6,7 @@
     "version": "0.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#F4FBF8",
+    "backgroundColor": "#F5F2E8",
     "ios": {
       "userInterfaceStyle": "automatic"
     },
@@ -19,9 +19,9 @@
         {
           "image": "./assets/splash-logo.png",
           "imageWidth": 120,
-          "backgroundColor": "#F4FBF8",
+          "backgroundColor": "#F5F2E8",
           "dark": {
-            "backgroundColor": "#0B1A16"
+            "backgroundColor": "#101A14"
           }
         }
       ]

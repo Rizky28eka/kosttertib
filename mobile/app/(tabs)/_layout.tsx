@@ -1,23 +1,26 @@
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import React from "react";
-import { useTheme } from "../../src/theme/ThemeProvider";
-import { t } from "../../src/ui/strings";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { TabBar } from "../../src/ui/TabBar";
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { bottom } = useSafeAreaInsets();
+  const router = useRouter();
   return (
     <Tabs
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.card },
-        headerTintColor: colors.text,
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
-        tabBarActiveTintColor: colors.brand,
-        tabBarInactiveTintColor: colors.muted,
-      }}
+      screenOptions={{ headerShown: false }}
+      tabBar={(props) => (
+        <TabBar
+          state={props.state}
+          onSelect={(name) => router.navigate(`/(tabs)/${name}`)}
+          bottomInset={bottom}
+        />
+      )}
     >
-      <Tabs.Screen name="tagihan" options={{ title: t.tabs.invoices }} />
-      <Tabs.Screen name="tiket" options={{ title: t.tabs.tickets }} />
-      <Tabs.Screen name="pengaturan" options={{ title: t.tabs.settings }} />
+      <Tabs.Screen name="beranda" />
+      <Tabs.Screen name="tagihan" />
+      <Tabs.Screen name="tiket" />
+      <Tabs.Screen name="pengaturan" />
     </Tabs>
   );
 }

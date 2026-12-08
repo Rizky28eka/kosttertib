@@ -25,7 +25,7 @@ export function AccentButton({
       disabled={off}
       style={{
         minHeight: 48,
-        borderRadius: 12,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 16,
@@ -69,7 +69,7 @@ export function AuthField({
           flexDirection: "row",
           alignItems: "center",
           minHeight: 48,
-          borderRadius: 12,
+          borderRadius: 999,
           borderWidth: focus ? 2 : 1,
           borderColor: focus ? colors.accent : colors.line,
           backgroundColor: colors.card,
@@ -197,7 +197,7 @@ export function SocialButton({
       disabled={disabled}
       style={{
         minHeight: 48,
-        borderRadius: 12,
+        borderRadius: 999,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",

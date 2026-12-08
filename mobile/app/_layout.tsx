@@ -39,7 +39,7 @@ function Gate() {
       const target = resolveLaunchRoute({ ready: true, signedIn: ok, onboardingSeen: seen });
       // Perkenalan boleh dibuka ulang dari Pengaturan saat sudah masuk.
       if (ok && seg !== "onboarding" && (isPublicSegment(seg) || !seg))
-        router.replace("/(tabs)/tagihan");
+        router.replace("/(tabs)/beranda");
       else if (!ok && !isPublicSegment(seg))
         router.replace(target === "onboarding" ? "/onboarding" : "/login");
       setSettled(true);

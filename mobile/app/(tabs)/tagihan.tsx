@@ -1,19 +1,42 @@
 import { formatRupiah } from "@kosttertib/shared";
-import React from "react";
-import { FlatList, RefreshControl, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../src/api/client";
 import { useTheme } from "../../src/theme/ThemeProvider";
-import { Body, Card, Pill, StateView } from "../../src/ui/components";
+import { StateView } from "../../src/ui/components";
+import { Chip, ScreenTitle, Status, Surface } from "../../src/ui/kit";
 import { t } from "../../src/ui/strings";
+import { longDate, monthLabel } from "../../src/ui/summary";
 import { useAsync } from "../../src/ui/useAsync";
 
-/** Penghuni melihat tagihannya sendiri. Server menyaring data; layar ini tidak menyaring apa pun. */
+const FILTERS = [
+  ["all", "Semua"],
+  ["unpaid", "Belum lunas"],
+  ["paid", "Lunas"],
+] as const;
+
+/** Penghuni melihat tagihannya sendiri. Server menyaring data per akun. */
 export default function Tagihan() {
   const { colors } = useTheme();
+  const { top } = useSafeAreaInsets();
   const { data, error, loading, reload } = useAsync(() => api.invoices.list.query());
-  const rows = data ?? [];
+  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
+  const [open, setOpen] = useState<string | null>(null);
+  const rows = (data ?? []).filter((r) => filter === "all" || r.invoice.status === filter);
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ padding: 20, paddingTop: top + 12, paddingBottom: 130, gap: 14 }}
+      refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}
+    >
+      <ScreenTitle sub="Ketuk tagihan untuk melihat rinciannya.">Tagihan</ScreenTitle>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        {FILTERS.map(([key, label]) => (
+          <Chip key={key} label={label} selected={filter === key} onPress={() => setFilter(key)} />
+        ))}
+      </View>
       <StateView
         loading={loading && !data}
         error={error}
@@ -22,37 +45,65 @@ export default function Tagihan() {
         onRetry={reload}
         retryLabel={t.invoices.retry}
       />
-      <FlatList
-        data={rows}
-        keyExtractor={(r) => r.invoice.id}
-        refreshControl={
-          <RefreshControl
-            refreshing={loading && !!data}
-            onRefresh={reload}
-            tintColor={colors.brand}
-          />
-        }
-        contentContainerStyle={{ gap: 10 }}
-        renderItem={({ item: { invoice: i, roomNumber } }) => (
-          <Card>
-            <Body bold>
-              {i.period} · Kamar {roomNumber}
-            </Body>
-            <Body>{formatRupiah(i.total)}</Body>
-            <Body muted>
-              Sewa {formatRupiah(i.rent)} · Listrik {formatRupiah(i.electricity)} · Air{" "}
-              {formatRupiah(i.water)} · Internet {formatRupiah(i.internet)}
-            </Body>
-            <Body muted>
-              {t.invoices.due}: {i.dueDate}
-            </Body>
-            <Pill
-              text={t.invoices.status[i.status] ?? i.status}
-              tone={i.status === "paid" ? "ok" : i.status === "unpaid" ? "warn" : undefined}
-            />
-          </Card>
-        )}
-      />
-    </View>
+      {rows.map(({ invoice: i, roomNumber }) => {
+        const expanded = open === i.id;
+        return (
+          <Pressable
+            key={i.id}
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            accessibilityLabel={`Tagihan ${monthLabel(i.period)} kamar ${roomNumber}`}
+            onPress={() => setOpen(expanded ? null : i.id)}
+          >
+            <Surface>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}>
+                <Text style={{ color: colors.muted }}>
+                  {monthLabel(i.period)}, kamar {roomNumber}
+                </Text>
+                <Status
+                  text={t.invoices.status[i.status] ?? i.status}
+                  tone={i.status === "paid" ? "ok" : i.status === "unpaid" ? "warn" : undefined}
+                />
+              </View>
+              <Text style={{ color: colors.text, fontSize: 28, fontWeight: "800" }}>
+                {formatRupiah(i.total)}
+              </Text>
+              <Text style={{ color: colors.muted }}>
+                {t.invoices.due} {longDate(i.dueDate)}
+              </Text>
+              {expanded &&
+                (
+                  [
+                    ["Sewa", i.rent],
+                    ["Listrik", i.electricity],
+                    ["Air", i.water],
+                    ["Internet", i.internet],
+                    ["Denda", i.lateFee],
+                    ["Potongan", -i.discount],
+                  ] as const
+                )
+                  .filter(([, value]) => value !== 0)
+                  .map(([label, value]) => (
+                    <View
+                      key={label}
+                      style={{
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        borderTopWidth: 1,
+                        borderTopColor: colors.line,
+                        paddingTop: 8,
+                      }}
+                    >
+                      <Text style={{ color: colors.muted }}>{label}</Text>
+                      <Text style={{ color: colors.text, fontWeight: "700" }}>
+                        {formatRupiah(value)}
+                      </Text>
+                    </View>
+                  ))}
+            </Surface>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }

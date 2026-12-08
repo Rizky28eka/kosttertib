@@ -110,7 +110,7 @@ export function AuthScreen({
               size={register ? 90 : 130}
               accent={colors.accent}
               ink={scheme === "dark" ? "#1B5A49" : "#0B1A16"}
-              soft={scheme === "dark" ? "#12302A" : "#D5EEE6"}
+              soft={scheme === "dark" ? "#1A281F" : "#E2E6D5"}
             />
           </View>
           <Text

@@ -3,8 +3,8 @@ import { contrastRatio } from "./contrast";
 import { palettes } from "./theme";
 
 describe("kontras identitas KostTertib (T3.1b)", () => {
-  it("teks putih di atas aksen #0CA678 kurang dari 4,5:1, maka isi tombol memakai teks gelap", () => {
-    expect(contrastRatio("#ffffff", "#0CA678")).toBeLessThan(4.5);
+  it("teks putih di atas aksen oranye kurang dari 4,5:1, maka isi tombol memakai teks gelap", () => {
+    expect(contrastRatio("#ffffff", palettes.light.accent)).toBeLessThan(4.5);
     for (const p of [palettes.light, palettes.dark]) {
       expect(contrastRatio(p.onAccent, p.accent)).toBeGreaterThanOrEqual(4.5);
     }
