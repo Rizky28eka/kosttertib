@@ -45,6 +45,7 @@ export const ACTIONS = [
   "booking.list",
   "booking.request",
   "booking.manage",
+  "handover.override",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -272,6 +273,13 @@ export const PERMISSIONS: Record<Action, Record<Role, Scope>> = {
   "booking.manage": {
     owner: "all",
     manager: "all",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "deny",
+  },
+  "handover.override": {
+    owner: "all",
+    manager: "deny",
     technician: "deny",
     tenant: "deny",
     prospect: "deny",

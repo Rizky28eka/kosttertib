@@ -53,6 +53,8 @@ const CALLS: Record<Action, (c: Caller, w: W) => Promise<unknown>> = {
   "booking.list": (c) => c.bookings.list(),
   "booking.request": (c) => c.bookings.create({ roomId: randomUUID() }),
   "booking.manage": (c) => c.bookings.confirmDp({ id: randomUUID() }),
+  "handover.override": (c) =>
+    c.handovers.override({ id: randomUUID(), reason: "Alasan untuk uji izin" }),
 };
 
 const codeOf = (p: Promise<unknown>) =>

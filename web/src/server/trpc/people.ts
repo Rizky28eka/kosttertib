@@ -171,7 +171,7 @@ export const contractsRouter = router({
       // Potongan deposit hanya berlaku bila sudah disetujui penghuni.
       let depositDeducted = 0;
       if (input.depositOutcome === "returned" && checkout && checkout.deductionAmount > 0) {
-        if (!checkout.confirmedAt)
+        if (!checkout.confirmedAt && !checkout.overriddenAt)
           conflict("Potongan deposit menunggu persetujuan penghuni di serah terima keluar");
         depositDeducted = checkout.deductionAmount;
       }

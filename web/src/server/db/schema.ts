@@ -546,6 +546,10 @@ export const handovers = pgTable(
       .references(() => users.id),
     confirmedBy: uuid("confirmed_by").references(() => users.id),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    /** Pemilik memberlakukan potongan tanpa persetujuan penghuni. */
+    overriddenBy: uuid("overridden_by").references(() => users.id),
+    overriddenAt: timestamp("overridden_at", { withTimezone: true }),
+    overrideReason: text("override_reason"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -580,6 +584,8 @@ export const roomBookings = pgTable(
     status: bookingStatusEnum("status").notNull().default("pending_dp"),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     contractId: uuid("contract_id").references(() => contracts.id),
+    /** Nasib uang muka bila dibatalkan setelah diterima. */
+    dpOutcome: varchar("dp_outcome", { length: 12 }).$type<"forfeited" | "refund_due">(),
     createdAt: createdAt(),
   },
   (t) => [

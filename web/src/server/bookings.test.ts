@@ -129,3 +129,25 @@ describe("pemesanan kamar dengan uang muka (T2b.7)", () => {
     expect(await mgr.bookings.waitlist()).toEqual([]);
   });
 });
+
+describe("uang muka saat batal (keputusan pemilik)", () => {
+  it("calon membatalkan setelah membayar: hangus", async () => {
+    const { w, mgr, prospect } = await setup();
+    const b = await prospect.bookings.create({ roomId: w.room3.id });
+    await mgr.bookings.confirmDp({ id: b.id });
+    expect(await prospect.bookings.cancel({ id: b.id })).toMatchObject({ dpOutcome: "forfeited" });
+  });
+
+  it("pengelola membatalkan setelah dibayar: wajib dikembalikan", async () => {
+    const { w, mgr, prospect } = await setup();
+    const b = await prospect.bookings.create({ roomId: w.room3.id });
+    await mgr.bookings.confirmDp({ id: b.id });
+    expect(await mgr.bookings.cancel({ id: b.id })).toMatchObject({ dpOutcome: "refund_due" });
+  });
+
+  it("batal sebelum membayar: tidak ada uang yang dipersoalkan", async () => {
+    const { w, prospect } = await setup();
+    const b = await prospect.bookings.create({ roomId: w.room3.id });
+    expect(await prospect.bookings.cancel({ id: b.id })).toMatchObject({ dpOutcome: null });
+  });
+});

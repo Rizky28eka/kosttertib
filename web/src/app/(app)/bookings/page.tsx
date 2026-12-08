@@ -102,7 +102,16 @@ export default async function BookingsPage({
           <p>
             Uang muka {rp(b.dpAmount)}
             {b.status === "pending_dp" && `, dibayar sebelum ${when.format(b.expiresAt)} WIB`}
+            {b.dpOutcome === "forfeited" && ", hangus karena dibatalkan calon penghuni"}
+            {b.dpOutcome === "refund_due" && ", harus dikembalikan kepada calon penghuni"}
           </p>
+          {b.status === "confirmed" && (
+            <p className="muted">
+              {manage
+                ? "Bila pihak kos membatalkan, uang muka wajib dikembalikan."
+                : "Bila Anda membatalkan, uang muka hangus."}
+            </p>
+          )}
           <div className="row-actions">
             {manage && b.status === "pending_dp" && (
               <form action={confirmDp}>

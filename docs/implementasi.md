@@ -383,9 +383,8 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 
 ## Pertanyaan terbuka
 
-- **Uang muka pemesanan.** Saat dijadikan kontrak, isian deposit diawali dengan nilai uang muka dan boleh diubah pengelola. Apakah uang muka harus selalu masuk deposit, atau memotong sewa bulan pertama? Bagaimana bila dibatalkan setelah dibayar (kembali atau hangus)?
+- **Uang muka dibatalkan pihak kos.** Keputusan pemilik: batal setelah dibayar berarti hangus. Diterapkan untuk pembatalan oleh calon; bila pengelola yang membatalkan, ditandai wajib dikembalikan. Konfirmasi bila maksudnya hangus dalam semua kasus. Uang muka masih mengisi awal kolom deposit saat dijadikan kontrak.
 - **T2b.2 kontrak digital.** Ditunda (2026-12-08): perlu teks pasal kontrak dari pemilik, dan keputusan apakah tanda tangan cukup persetujuan di aplikasi (hash isi) atau harus tanda tangan elektronik tersertifikasi.
-- **Penghuni tidak menyetujui potongan.** Kontrak belum bisa ditutup dengan potongan; pengelola harus menolkan potongan atau memilih deposit hangus. Perlukah pemilik bisa memaksa dengan alasan tercatat?
 - **Worker mati di `/api/health`.** Saat ini dilaporkan `degraded` dengan HTTP 200 karena aplikasi inti tetap jalan. Bila pemantau harus langsung berbunyi, ubah menjadi 503.
 1. **Penyimpanan unggahan.** Bukti bayar dan foto tiket disimpan di disk lokal (`UPLOAD_DIR`, tidak ikut Git) sampai adaptor R2/S3 (T4.5). Perlu keputusan hosting sebelum produksi.
 2. **Hari jatuh tempo dan denda.** Jatuh tempo dibatasi tanggal 1-28 (denda dan keringanan sudah ada, T2b.3). Tagihan bulan pertama tidak diprorata. Perlu konfirmasi aturan bisnis pemilik.

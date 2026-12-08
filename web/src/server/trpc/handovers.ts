@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { HANDOVER_CONDITIONS, rupiahSchema, type HandoverItem } from "@kosttertib/shared";
 import { permit, router } from "./trpc";
 import { contracts, handovers, rooms, tenants } from "../db/schema";
@@ -79,7 +79,8 @@ export const handoversRouter = router({
         .from(handovers)
         .where(eq(handovers.contractId, contract.id));
       const current = existing.find((h) => h.type === input.type);
-      if (current?.confirmedAt) conflict("Serah terima sudah disetujui dan tidak bisa diubah");
+      if (current?.confirmedAt || current?.overriddenAt)
+        conflict("Serah terima sudah diputuskan dan tidak bisa diubah");
 
       // Foto baru harus unggahan pelaku; foto yang sudah ada di draf boleh dipertahankan.
       const kept = new Set(current?.items.flatMap((i) => i.photoIds) ?? []);
@@ -110,7 +111,7 @@ export const handoversRouter = router({
         .onConflictDoUpdate({
           target: [handovers.contractId, handovers.type],
           set: values,
-          setWhere: isNull(handovers.confirmedAt),
+          setWhere: sql`${handovers.confirmedAt} is null and ${handovers.overriddenAt} is null`,
         })
         .returning();
       if (!saved) conflict("Serah terima sudah disetujui dan tidak bisa diubah");
@@ -124,6 +125,47 @@ export const handoversRouter = router({
         after: saved,
       });
       return saved;
+    }),
+
+  /** Pemilik memberlakukan potongan yang tidak disetujui penghuni, dengan alasan tercatat. */
+  override: permit("handover.override")
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        reason: z.string().trim().min(10, "Alasan minimal 10 karakter").max(500),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const [before] = await ctx.db
+        .select()
+        .from(handovers)
+        .where(and(eq(handovers.id, input.id), eq(handovers.orgId, ctx.user.orgId)))
+        .limit(1);
+      if (!before) notFound("Serah terima");
+      if (before.type !== "checkout" || before.deductionAmount === 0)
+        conflict("Hanya potongan deposit pada serah terima keluar yang bisa diberlakukan");
+      const [after] = await ctx.db
+        .update(handovers)
+        .set({ overriddenBy: ctx.user.id, overriddenAt: new Date(), overrideReason: input.reason })
+        .where(
+          and(
+            eq(handovers.id, input.id),
+            isNull(handovers.confirmedAt),
+            isNull(handovers.overriddenAt),
+          ),
+        )
+        .returning();
+      if (!after) conflict("Serah terima sudah diputuskan");
+      await audit(ctx.db, {
+        orgId: ctx.user.orgId,
+        actorId: ctx.user.id,
+        action: "handover.override",
+        entity: "handover",
+        entityId: input.id,
+        before,
+        after,
+      });
+      return after;
     }),
 
   /** Persetujuan penghuni; mengunci isi serah terima. */
@@ -141,9 +183,15 @@ export const handoversRouter = router({
       const [after] = await ctx.db
         .update(handovers)
         .set({ confirmedAt: new Date(), confirmedBy: ctx.user.id })
-        .where(and(eq(handovers.id, input.id), isNull(handovers.confirmedAt)))
+        .where(
+          and(
+            eq(handovers.id, input.id),
+            isNull(handovers.confirmedAt),
+            isNull(handovers.overriddenAt),
+          ),
+        )
         .returning();
-      if (!after) conflict("Serah terima sudah disetujui");
+      if (!after) conflict("Serah terima sudah diputuskan");
       await audit(ctx.db, {
         orgId: ctx.user.orgId,
         actorId: ctx.user.id,

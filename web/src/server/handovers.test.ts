@@ -127,3 +127,48 @@ describe("serah terima kamar (T2b.6)", () => {
     ).resolves.toBeTruthy();
   });
 });
+
+describe("pemilik memaksa potongan dengan alasan (keputusan pemilik)", () => {
+  async function disputed() {
+    const s = await setup();
+    const checkin = await s.save("checkin", s.good);
+    await s.resident.handovers.confirm({ id: checkin.id });
+    const checkout = await s.save(
+      "checkout",
+      [{ name: "Lemari", condition: "damaged", photoIds: [s.photo] }],
+      150_000,
+    );
+    return { ...s, checkin, checkout, owner: callerFor(s.w.owner) };
+  }
+
+  it("kontrak bisa ditutup, alasan tersimpan, tercatat di audit, dan isi terkunci", async () => {
+    const { w, owner, mgr, resident, checkout, good, save } = await disputed();
+    const after = await owner.handovers.override({
+      id: checkout.id,
+      reason: "Penghuni sudah pindah dan tidak merespons",
+    });
+    expect(after).toMatchObject({ overrideReason: "Penghuni sudah pindah dan tidak merespons" });
+    expect(after.confirmedAt).toBeNull();
+    await expect(save("checkout", good)).rejects.toMatchObject({ code: "CONFLICT" });
+    await expect(resident.handovers.confirm({ id: checkout.id })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    const ended = await mgr.contracts.end({ id: w.contract.id, depositOutcome: "returned" });
+    expect(ended.depositDeducted).toBe(150_000);
+    expect(await countAudit(w.orgId, "handover.override")).toBe(1);
+  });
+
+  it("hanya pemilik, alasan wajib, dan hanya untuk potongan yang belum disetujui", async () => {
+    const { owner, mgr, checkin, checkout } = await disputed();
+    const reason = "Alasan yang cukup panjang";
+    await expect(mgr.handovers.override({ id: checkout.id, reason })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(owner.handovers.override({ id: checkout.id, reason: "ya" })).rejects.toMatchObject(
+      { code: "BAD_REQUEST" },
+    );
+    await expect(owner.handovers.override({ id: checkin.id, reason })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+  });
+});

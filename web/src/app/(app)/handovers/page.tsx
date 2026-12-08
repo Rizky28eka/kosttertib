@@ -3,7 +3,7 @@ import { can, HANDOVER_CONDITION_LABEL } from "@kosttertib/shared";
 import { api } from "@/lib/session";
 import { Badge, Empty, ErrorBanner, rp } from "@/lib/ui";
 import { HandoverForm } from "@/components/HandoverForm";
-import { confirmHandover, saveHandover } from "./actions";
+import { confirmHandover, overrideHandover, saveHandover } from "./actions";
 
 const TYPE = { checkin: "Masuk", checkout: "Keluar" } as const;
 
@@ -51,8 +51,8 @@ export default async function HandoversPage({
           <h2 id="form-title">
             Serah terima {TYPE[type].toLowerCase()}, kamar {picked.roomNumber}
           </h2>
-          {existing?.confirmedAt ? (
-            <Empty>Sudah disetujui penghuni dan tidak bisa diubah.</Empty>
+          {existing?.confirmedAt || existing?.overriddenAt ? (
+            <Empty>Sudah diputuskan dan tidak bisa diubah.</Empty>
           ) : (
             <HandoverForm
               key={`${picked.contract.id}-${type}`}
@@ -74,7 +74,11 @@ export default async function HandoversPage({
           <h3>
             {TYPE[h.type]}, kamar {h.roomNumber} ({h.tenantName}){" "}
             <Badge tone={h.confirmedAt ? "ok" : "warn"}>
-              {h.confirmedAt ? "Disetujui" : "Menunggu persetujuan penghuni"}
+              {h.confirmedAt
+                ? "Disetujui"
+                : h.overriddenAt
+                  ? "Diberlakukan pemilik"
+                  : "Menunggu persetujuan penghuni"}
             </Badge>
           </h3>
           <div className="table-wrap">
@@ -108,7 +112,23 @@ export default async function HandoversPage({
             </table>
           </div>
           {h.type === "checkout" && <p>Potongan deposit: {rp(h.deductionAmount)}</p>}
-          {!h.confirmedAt && can(user.role, "handover.confirm") && (
+          {h.overrideReason && <p>Alasan pemilik: {h.overrideReason}</p>}
+          {!h.confirmedAt &&
+            !h.overriddenAt &&
+            h.deductionAmount > 0 &&
+            can(user.role, "handover.override") && (
+              <form action={overrideHandover} className="grid">
+                <input type="hidden" name="id" value={h.id} />
+                <label>
+                  Alasan memberlakukan tanpa persetujuan penghuni
+                  <input name="reason" required minLength={10} maxLength={500} />
+                </label>
+                <button type="submit" className="danger">
+                  Berlakukan potongan
+                </button>
+              </form>
+            )}
+          {!h.confirmedAt && !h.overriddenAt && can(user.role, "handover.confirm") && (
             <form action={confirmHandover}>
               <input type="hidden" name="id" value={h.id} />
               <p className="muted">

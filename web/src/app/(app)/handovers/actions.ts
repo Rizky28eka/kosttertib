@@ -18,3 +18,9 @@ export async function saveHandover(fd: FormData) {
 export async function confirmHandover(fd: FormData) {
   await run("/handovers", async () => (await api()).trpc.handovers.confirm({ id: str(fd, "id") }));
 }
+
+export async function overrideHandover(fd: FormData) {
+  await run("/handovers", async () =>
+    (await api()).trpc.handovers.override({ id: str(fd, "id"), reason: str(fd, "reason") }),
+  );
+}

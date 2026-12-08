@@ -133,10 +133,24 @@ export const bookingsRouter = router({
     .mutation(async ({ ctx, input }) => {
       const before = await ownBooking(ctx.db, ctx.user.orgId, input.id);
       if (ctx.scope === "own" && before.applicantId !== ctx.user.id) notFound("Pemesanan");
+      // Uang muka yang sudah diterima: hangus bila calon yang batal, dikembalikan bila pihak kos.
+      const dpOutcome =
+        before.status === "confirmed"
+          ? ctx.scope === "own"
+            ? ("forfeited" as const)
+            : ("refund_due" as const)
+          : null;
       const [after] = await ctx.db
         .update(roomBookings)
-        .set({ status: "cancelled" })
-        .where(and(eq(roomBookings.id, input.id), inArray(roomBookings.status, [...OPEN_STATUSES])))
+        .set({ status: "cancelled", dpOutcome })
+        .where(
+          and(
+            eq(roomBookings.id, input.id),
+            inArray(roomBookings.status, [...OPEN_STATUSES]),
+            // Status dicocokkan agar konfirmasi uang muka bersamaan tidak membuat nasib uang salah.
+            eq(roomBookings.status, before.status),
+          ),
+        )
         .returning();
       if (!after) conflict("Pemesanan sudah selesai atau dibatalkan");
       await audit(ctx.db, {
