@@ -1,0 +1,7 @@
+[Unit]
+Description=Cadangan KostTertib
+
+[Service]
+Type=oneshot
+User=kosttertib
+ExecStart=/srv/kosttertib/current/deploy/backup.sh

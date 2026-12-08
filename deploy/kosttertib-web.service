@@ -1,0 +1,19 @@
+[Unit]
+Description=KostTertib web
+After=network.target postgresql.service
+
+[Service]
+User=kosttertib
+WorkingDirectory=/srv/kosttertib/current/web
+EnvironmentFile=/srv/kosttertib/shared/.env
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3100
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/kosttertib
+
+[Install]
+WantedBy=multi-user.target

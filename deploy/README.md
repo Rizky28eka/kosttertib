@@ -1,0 +1,60 @@
+# Deployment KostTertib
+
+Satu server Linux dengan Node 22+, pnpm, PostgreSQL (disarankan 17), nginx, dan certbot.
+Aplikasi berjalan dengan `NODE_ENV=production`; integrasi memakai sandbox.
+Status: skrip diuji secara lokal; **belum pernah dijalankan di server**.
+
+## Pemasangan pertama
+
+1. DNS: record `A` untuk `kosttertib.hellobolo.id` ke alamat server.
+2. Pengguna sistem dan folder:
+
+   ```bash
+   sudo useradd --system --create-home --home-dir /home/kosttertib --shell /bin/bash kosttertib
+   sudo install -d -o kosttertib -g kosttertib /srv/kosttertib /srv/kosttertib/shared /srv/kosttertib/shared/uploads
+   ```
+
+3. Basis data baru, terpisah dari aplikasi lain:
+
+   ```bash
+   sudo -u postgres createuser --pwprompt kosttertib
+   sudo -u postgres createdb --owner kosttertib kosttertib
+   ```
+
+4. Salin `env.production.example` ke `/srv/kosttertib/shared/.env`, isi `DATABASE_URL`
+   (`postgres://kosttertib:...@127.0.0.1:5432/kosttertib`) dan `AUTH_SECRET`
+   (`openssl rand -hex 32`), lalu `chmod 600`.
+5. Salin `*.service` dan `*.timer` ke `/etc/systemd/system/`, lalu
+   `sudo systemctl daemon-reload && sudo systemctl enable kosttertib-web kosttertib-worker kosttertib-backup.timer`.
+6. Beri pengguna `kosttertib` hak sudo hanya untuk
+   `systemctl restart kosttertib-web kosttertib-worker`.
+7. Rilis pertama (server perlu akses baca ke repositori, mis. deploy key):
+
+   ```bash
+   REPO_URL=git@github.com:Rizky28eka/kosttertib.git ./deploy/deploy.sh main
+   sudo systemctl start kosttertib-backup.timer
+   ```
+
+8. nginx dan SSL: salin `nginx.conf`, aktifkan, `sudo nginx -t && sudo systemctl reload nginx`,
+   lalu `sudo certbot --nginx -d kosttertib.hellobolo.id`.
+9. Verifikasi: `https://kosttertib.hellobolo.id/api/health` bernilai `operational`.
+
+Jangan menjalankan `db:seed` atau `db:down` di server (keduanya juga menolak di produksi).
+
+## Rilis berikutnya, rollback, pemulihan
+
+```bash
+./deploy/deploy.sh main            # cadangan otomatis, kembali ke rilis lama bila tidak sehat
+./deploy/rollback.sh               # rilis sebelumnya
+./deploy/restore.sh <berkas.dump> <url-basis-data-kosong>
+```
+
+Rollback tidak menurunkan skema, jadi migrasi harus tetap kompatibel dengan rilis sebelumnya.
+Folder rilis lama dan cadangan di server yang sama perlu dikelola: hapus rilis lama secara berkala,
+dan salin `/srv/kosttertib/backups` ke luar server.
+
+## Belum tersedia
+
+- Pengiriman email: atur ulang kata sandi **belum berfungsi** di produksi (T4.4).
+- Berkas unggahan di disk server, belum di R2/S3 (T4.5).
+- Batas laju pendaftaran (T6.2); pendaftaran organisasi terbuka untuk umum.

@@ -352,6 +352,7 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 - [ ] **T6.3 Cadangan dan pemulihan**
   - Hasil: Cadangan basis data terjadwal dan prosedur pemulihan tertulis.
   - Selesai bila: Pemulihan ke basis data kosong dicoba dan berhasil.
+  - Status (2026-12-08): sebagian, TIDAK dicentang. `deploy/backup.sh`, `deploy/restore.sh`, dan timer systemd ada; prosedur di [deploy/README.md](../deploy/README.md). Pemulihan ke basis data kosong dicoba lokal (data dan riwayat migrasi kembali; basis data berisi dan berkas rusak ditolak). Belum: timer aktif di server dan salinan di luar server.
 - [ ] **T6.4 Observabilitas**
   - Hasil: Log terstruktur, pelacakan galat, dan pemeriksaan kesehatan (health check).
   - Selesai bila: Galat sengaja memunculkan peringatan yang bisa ditelusuri ke permintaannya.
@@ -364,6 +365,7 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 - [ ] **T7.1 Penyebaran**
   - Hasil: Penyebaran otomatis ke lingkungan staging lalu produksi. Detail server dan alamat internal disimpan di luar repositori publik.
   - Selesai bila: Push ke cabang utama yang lolos CI menyebarkan ke staging; produksi lewat persetujuan.
+  - Status (2026-12-08): sebagian, TIDAK dicentang. `deploy/` berisi skrip rilis (cadangan, migrasi, health check, kembali otomatis), rollback, unit systemd, nginx. Digladi lokal dengan pengganti systemctl: dua rilis, satu rilis rusak yang kembali otomatis, rollback manual. Belum: dijalankan di server, DNS, SSL, dan penyebaran otomatis staging/produksi dari CI.
 - [ ] **T7.2 Distribusi mobile**
   - Hasil: Jalur uji internal (TestFlight dan jalur uji Play Console) dan catatan rilis.
   - Selesai bila: Penguji di luar pengembang bisa memasang dan memakai aplikasi.
