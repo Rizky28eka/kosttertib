@@ -13,11 +13,12 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
 type Props = {
   state: { index: number; routes: { key: string; name: string }[] };
   onSelect: (name: string) => void;
+  visible: string[];
   bottomInset: number;
 };
 
 /** Bilah navigasi pil mengambang; tab aktif melebar dan menampilkan namanya. */
-export function TabBar({ state, onSelect, bottomInset }: Props) {
+export function TabBar({ state, onSelect, visible, bottomInset }: Props) {
   const { colors } = useTheme();
   return (
     <View
@@ -40,7 +41,7 @@ export function TabBar({ state, onSelect, bottomInset }: Props) {
     >
       {state.routes.map((route, i) => {
         const tab = TABS[route.name];
-        if (!tab) return null;
+        if (!tab || !visible.includes(route.name)) return null;
         const active = state.index === i;
         return (
           <Pressable

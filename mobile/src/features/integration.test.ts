@@ -1,0 +1,89 @@
+/**
+ * Menjalankan tindakan layar mobile terhadap server sungguhan berisi data seed.
+ * Dilewati bila tidak diatur: KT_API=http://localhost:3157 pnpm test
+ */
+import { createTRPCClient, httpBatchLink } from "@trpc/client";
+import superjson from "superjson";
+import { describe, expect, it } from "vitest";
+import type { AppRouter } from "../../../web/src/server/trpc/app";
+import { agreementCards, bookingCards, handoverCards, vacantCards, type Api } from "./cards";
+
+const BASE = process.env.KT_API;
+const PASSWORD = process.env.SEED_PASSWORD ?? "demo12345";
+const link = (token?: string) =>
+  httpBatchLink({
+    url: `${BASE}/api/trpc`,
+    transformer: superjson,
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+
+async function as(email: string) {
+  const anon = createTRPCClient<AppRouter>({ links: [link()] });
+  const r = await anon.auth.login.mutate({
+    email: `${email}@demo.kosttertib.test`,
+    password: PASSWORD,
+  });
+  return createTRPCClient<AppRouter>({ links: [link(r.tokens.accessToken)] }) as unknown as Api;
+}
+const act = (
+  card: { actions: { label: string; run: (v: Record<string, string>) => unknown }[] },
+  label: string,
+  v: Record<string, string> = {},
+) => card.actions.find((a) => a.label === label)!.run(v);
+
+describe.skipIf(!BASE)("integrasi mobile dengan server", () => {
+  it("serah terima: pengelola membuat, penghuni menyetujui lewat kartu", async () => {
+    const [mgr, tenant] = [await as("pengelola"), await as("penghuni1")];
+    const [mine] = await tenant.contracts.list.query();
+    const h = await mgr.handovers.save.mutate({
+      contractId: mine!.contract.id,
+      type: "checkin",
+      items: [{ name: "Kasur", condition: "good" }],
+    });
+    const card = handoverCards(await tenant.handovers.list.query(), "tenant", tenant).find(
+      (c) => c.id === h.id,
+    )!;
+    await act(card, "Setujui daftar ini");
+    const after = (await mgr.handovers.list.query()).find((x) => x.id === h.id)!;
+    expect(after.confirmedAt).toBeTruthy();
+    await expect(
+      tenant.handovers.override.mutate({ id: h.id, reason: "tidak boleh sama sekali" }),
+    ).rejects.toThrow(/berwenang/);
+  });
+
+  it("pemesanan: calon memesan, pengelola menandai uang muka; kontrak ditandatangani", async () => {
+    const [mgr, prospect] = [await as("pengelola"), await as("calon")];
+    const rooms = await prospect.rooms.list.query();
+    await act(vacantCards(rooms, "prospect", prospect)[0]!, "Pesan kamar");
+    const booking = (await mgr.bookings.list.query()).find((b) => b.status === "pending_dp")!;
+    await act(bookingCards([booking], "manager", mgr)[0]!, "Tandai uang muka diterima");
+    const mine = (await prospect.bookings.list.query()).find((b) => b.id === booking.id)!;
+    expect(mine.status).toBe("confirmed");
+    await act(bookingCards([mine], "prospect", prospect)[0]!, "Batalkan");
+    expect((await mgr.bookings.list.query()).find((b) => b.id === booking.id)!.dpOutcome).toBe(
+      "forfeited",
+    );
+    await expect(prospect.payments.list.query()).rejects.toThrow(/berwenang/);
+  });
+
+  it("kontrak digital: penghuni baru menandatangani lewat kartu", async () => {
+    const mgr = await as("pengelola");
+    const email = `mobile-${Date.now()}`;
+    const t = await mgr.tenants.create.mutate({
+      name: "Rina Mobile",
+      account: { email: `${email}@demo.kosttertib.test`, password: PASSWORD },
+    });
+    const room = (await mgr.rooms.list.query({ status: "available" }))[0]!;
+    const draft = await mgr.agreements.create.mutate({
+      roomId: room.id,
+      tenantId: t!.id,
+      startDate: "2027-01-01",
+      endDate: "2027-06-30",
+    });
+    const tenant = await as(email);
+    const card = agreementCards(await tenant.agreements.list.query(), "tenant", tenant)[0]!;
+    await act(card, "Tandatangani", { fullName: "Rina Mobile", password: PASSWORD });
+    const signed = (await tenant.agreements.list.query()).find((a) => a.id === draft!.id)!;
+    expect(signed.status).toBe("signed");
+  });
+});

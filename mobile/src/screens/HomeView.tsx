@@ -1,13 +1,22 @@
-import { formatRupiah, TICKET_STATUS_LABEL, type TicketStatus } from "@kosttertib/shared";
+import {
+  can,
+  formatRupiah,
+  TICKET_STATUS_LABEL,
+  type Role,
+  type TicketStatus,
+} from "@kosttertib/shared";
 import React from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { Icon, type IconName } from "../ui/Icon";
-import { Heading, IconCircle, PillButton, Status, Surface } from "../ui/kit";
+import { menuFor, type FeatureKey } from "../features/menu";
+import { Heading, IconCircle, PillButton, Row, Status, Surface } from "../ui/kit";
 import { greeting, initials, longDate } from "../ui/summary";
 
 export type HomeProps = {
   name: string;
+  role: Role;
+  onOpenFeature: (key: FeatureKey) => void;
   hour: number;
   summary: { count: number; total: number; nextDue: string | null };
   announcements: { id: string; title: string; body: string }[];
@@ -23,9 +32,20 @@ export type HomeProps = {
 export function HomeView(p: HomeProps) {
   const { colors } = useTheme();
   const due = p.summary.count > 0;
+  const bills = can(p.role, "invoice.list");
+  const complaints = can(p.role, "ticket.list");
+  const staff = p.role === "owner" || p.role === "manager";
   const shortcuts: { label: string; icon: IconName; onPress: () => void }[] = [
-    { label: "Tagihan", icon: "receipt", onPress: p.onOpenInvoices },
-    { label: "Lapor keluhan", icon: "wrench", onPress: p.onOpenTickets },
+    ...(bills ? [{ label: "Tagihan", icon: "receipt" as const, onPress: p.onOpenInvoices }] : []),
+    ...(complaints
+      ? [
+          {
+            label: can(p.role, "ticket.create") && !staff ? "Lapor keluhan" : "Keluhan",
+            icon: "wrench" as const,
+            onPress: p.onOpenTickets,
+          },
+        ]
+      : []),
     { label: "Akun saya", icon: "user", onPress: p.onOpenAccount },
   ];
   return (
@@ -59,20 +79,24 @@ export function HomeView(p: HomeProps) {
       </View>
 
       {/* Kartu utama: yang paling ditanyakan penghuni adalah berapa dan kapan. */}
-      <View style={{ borderRadius: 30, padding: 22, backgroundColor: "#1f3a2a", gap: 6 }}>
-        <Text style={{ color: "#cfd8cc" }}>
-          {due ? `${p.summary.count} tagihan belum dibayar` : "Status tagihan"}
-        </Text>
-        <Text style={{ color: "#fdfaf0", fontSize: due ? 36 : 26, fontWeight: "800" }}>
-          {due ? formatRupiah(p.summary.total) : "Semua tagihan lunas"}
-        </Text>
-        {due && p.summary.nextDue && (
-          <Text style={{ color: "#cfd8cc" }}>Jatuh tempo {longDate(p.summary.nextDue)}</Text>
-        )}
-        <View style={{ marginTop: 14, alignSelf: "flex-start" }}>
-          <PillButton title="Lihat tagihan" onPress={p.onOpenInvoices} />
+      {bills && (
+        <View style={{ borderRadius: 30, padding: 22, backgroundColor: "#1f3a2a", gap: 6 }}>
+          <Text style={{ color: "#cfd8cc" }}>
+            {due
+              ? `${p.summary.count} tagihan belum ${staff ? "lunas" : "dibayar"}`
+              : "Status tagihan"}
+          </Text>
+          <Text style={{ color: "#fdfaf0", fontSize: due ? 36 : 26, fontWeight: "800" }}>
+            {due ? formatRupiah(p.summary.total) : "Semua tagihan lunas"}
+          </Text>
+          {due && p.summary.nextDue && (
+            <Text style={{ color: "#cfd8cc" }}>Jatuh tempo {longDate(p.summary.nextDue)}</Text>
+          )}
+          <View style={{ marginTop: 14, alignSelf: "flex-start" }}>
+            <PillButton title="Lihat tagihan" onPress={p.onOpenInvoices} />
+          </View>
         </View>
-      </View>
+      )}
 
       <View style={{ flexDirection: "row", gap: 12 }}>
         {shortcuts.map((s) => (
@@ -96,6 +120,11 @@ export function HomeView(p: HomeProps) {
         ))}
       </View>
 
+      <Heading>Layanan</Heading>
+      {menuFor(p.role).map((m) => (
+        <Row key={m.key} icon={m.icon} title={m.title} onPress={() => p.onOpenFeature(m.key)} />
+      ))}
+
       <Heading>Pengumuman</Heading>
       {p.announcements.length === 0 && (
         <Text style={{ color: colors.muted }}>Belum ada pengumuman.</Text>
@@ -114,8 +143,10 @@ export function HomeView(p: HomeProps) {
         </Surface>
       ))}
 
-      <Heading>Keluhan terbaru</Heading>
-      {p.tickets.length === 0 && <Text style={{ color: colors.muted }}>Belum ada keluhan.</Text>}
+      {complaints && <Heading>Keluhan terbaru</Heading>}
+      {complaints && p.tickets.length === 0 && (
+        <Text style={{ color: colors.muted }}>Belum ada keluhan.</Text>
+      )}
       {p.tickets.slice(0, 3).map((t) => (
         <Pressable
           key={t.id}

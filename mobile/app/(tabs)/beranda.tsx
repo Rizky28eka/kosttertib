@@ -1,3 +1,4 @@
+import { can } from "@kosttertib/shared";
 import { useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
@@ -16,11 +17,12 @@ export default function Beranda() {
   const { colors } = useTheme();
   const { top } = useSafeAreaInsets();
   const { data, error, loading, reload } = useAsync(async () => {
-    const [me, invoices, announcements, tickets] = await Promise.all([
-      api.auth.me.query(),
-      api.invoices.list.query(),
-      api.announcements.list.query(),
-      api.tickets.list.query(),
+    const me = await api.auth.me.query();
+    // Hanya minta yang diizinkan untuk peran ini; permintaan lain akan ditolak server.
+    const [invoices, announcements, tickets] = await Promise.all([
+      can(me.role, "invoice.list") ? api.invoices.list.query() : [],
+      can(me.role, "announcement.list") ? api.announcements.list.query() : [],
+      can(me.role, "ticket.list") ? api.tickets.list.query() : [],
     ]);
     return { me, invoices, announcements, tickets };
   });
@@ -42,6 +44,8 @@ export default function Beranda() {
   return (
     <HomeView
       name={data.me.name}
+      role={data.me.role}
+      onOpenFeature={(key) => router.push(`/fitur/${key}`)}
       hour={new Date().getHours()}
       summary={summarizeInvoices(data.invoices.map((r) => r.invoice))}
       announcements={data.announcements}

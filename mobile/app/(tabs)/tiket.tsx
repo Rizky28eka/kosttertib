@@ -1,18 +1,17 @@
-import {
-  TICKET_CATEGORIES,
-  TICKET_CATEGORY_LABEL,
-  TICKET_STATUS_LABEL,
-  type TicketStatus,
-} from "@kosttertib/shared";
+import { TICKET_CATEGORIES, TICKET_CATEGORY_LABEL } from "@kosttertib/shared";
 import * as ImagePicker from "expo-image-picker";
 import React, { useState } from "react";
 import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { api, errorMessage, uploadFile } from "../../src/api/client";
 import { useTheme } from "../../src/theme/ThemeProvider";
+import { can } from "@kosttertib/shared";
+import { CardList } from "../../src/features/CardList";
+import { ticketCards } from "../../src/features/cards";
+import { useMe } from "../../src/ui/useMe";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Body, Field, StateView } from "../../src/ui/components";
+import { Field, StateView } from "../../src/ui/components";
 import { Icon } from "../../src/ui/Icon";
-import { Chip, Heading, PillButton, ScreenTitle, Status, Surface } from "../../src/ui/kit";
+import { Chip, Heading, PillButton, ScreenTitle, Surface } from "../../src/ui/kit";
 import { t } from "../../src/ui/strings";
 import { useAsync } from "../../src/ui/useAsync";
 
@@ -30,6 +29,7 @@ export default function Tiket() {
   const [busy, setBusy] = useState(false);
   const [writing, setWriting] = useState(false);
   const { top } = useSafeAreaInsets();
+  const { data: me } = useMe();
   const rows = data ?? [];
 
   async function pickPhoto() {
@@ -69,7 +69,7 @@ export default function Tiket() {
       keyboardShouldPersistTaps="handled"
     >
       <ScreenTitle sub="Lapor kerusakan dan pantau pengerjaannya.">Keluhan</ScreenTitle>
-      {!writing ? (
+      {!me || !can(me.role, "ticket.create") ? null : !writing ? (
         <PillButton title={t.tickets.newTitle} onPress={() => setWriting(true)} />
       ) : (
         <Surface>
@@ -144,16 +144,9 @@ export default function Tiket() {
         onRetry={reload}
         retryLabel={t.invoices.retry}
       />
-      {rows.map((tk) => (
-        <Surface key={tk.id}>
-          <Status
-            text={TICKET_STATUS_LABEL[tk.status as TicketStatus]}
-            tone={tk.status === "done" ? "ok" : tk.status === "in_progress" ? "warn" : undefined}
-          />
-          <Text style={{ color: colors.text, fontSize: 17, fontWeight: "800" }}>{tk.title}</Text>
-          {tk.description ? <Body muted>{tk.description}</Body> : null}
-        </Surface>
-      ))}
+      {me && (
+        <CardList cards={ticketCards(rows, me.role, api)} onDone={reload} errorOf={errorMessage} />
+      )}
     </ScrollView>
   );
 }

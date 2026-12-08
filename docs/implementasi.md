@@ -305,6 +305,11 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Hasil: Build rilis bertanda tangan, ikon, nama, dan izin yang diperlukan saja.
   - Selesai bila: Berkas rilis terpasang di perangkat nyata dan lolos pemeriksaan tidak ada kunci rahasia di dalam paket.
 
+- [ ] **T3.8 Fitur lengkap dan layar per peran di mobile** (permintaan pemilik 2026-12-09)
+  - Selesai bila: semua fitur web yang relevan tersedia sesuai matriks izin, lulus uji alur di simulator/perangkat, dan build rilis Android/iOS dibuat.
+  - Status (2026-12-09): sebagian. Ada: menu, tab, dan Beranda menurut peran; serah terima (lihat, setujui, pemilik memaksa potongan); kontrak digital (baca, tanda tangan, batalkan draf); pemesanan (pesan, uang muka, batal); pembayaran (riwayat, konfirmasi/tolak); status keluhan; unduh dan hapus data. Bukti: tes logika dan komponen; `features/integration.test.ts` (3) terhadap server lokal; layar tiap peran dilihat di iOS Simulator. Tindakan dari layar belum diketuk langsung di simulator.
+  - Belum: membuat serah terima berfoto dan melihat fotonya; daftar tunggu; membuat draf kontrak, jadikan pemesanan kontrak, unduh PDF; unggah bukti bayar; QRIS; notifikasi; kelola kamar, penghuni, tagihan, laporan, pengaturan untuk pemilik/pengelola; mode luring; Android; build rilis.
+
 ## Fase 4: integrasi pihak ketiga
 
 Setiap integrasi memakai pola yang sama: antarmuka internal, adaptor nyata, adaptor tiruan untuk tes, saklar konfigurasi, dan penanganan kegagalan.

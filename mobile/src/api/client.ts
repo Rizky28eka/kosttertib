@@ -94,6 +94,22 @@ export async function signOut() {
   await session.signOut();
 }
 
+/** Setelah akun dihapus di server, cukup buang sesi di perangkat. */
+export const signOutLocal = () => session.signOut();
+
+/** Salinan data pribadi sebagai teks JSON; server memverifikasi kata sandi lagi. */
+export async function downloadMyData(password: string): Promise<string> {
+  const res = await authedFetch(`${API_URL}/api/privacy/export`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: `password=${encodeURIComponent(password)}`,
+  });
+  // Bila ditolak, server mengalihkan ke halaman web, bukan mengirim JSON.
+  if (!res.ok || !res.headers.get("content-type")?.includes("application/json"))
+    throw new Error("Data tidak bisa diunduh. Periksa kata sandi Anda.");
+  return res.text();
+}
+
 /** Mengunggah foto sebagai byte mentah ke /api/upload; mengembalikan id berkas. */
 export async function uploadFile(uri: string): Promise<string> {
   const blob = await (await fetch(uri)).blob();

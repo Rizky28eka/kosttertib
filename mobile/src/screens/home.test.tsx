@@ -6,6 +6,8 @@ import { HomeView, type HomeProps } from "./HomeView";
 
 const base: HomeProps = {
   name: "Andi Fiktif",
+  role: "tenant",
+  onOpenFeature: vi.fn(),
   hour: 9,
   summary: { count: 2, total: 1_950_000, nextDue: "2026-02-05" },
   announcements: [{ id: "a1", title: "Jam malam", body: "Pagar dikunci 23.00." }],
@@ -71,5 +73,14 @@ describe("beranda", () => {
     press("Lapor keluhan");
     expect(onOpenInvoices).toHaveBeenCalledOnce();
     expect(onOpenTickets).toHaveBeenCalledOnce();
+  });
+
+  it("calon penghuni tidak melihat tagihan atau keluhan, hanya layanannya", () => {
+    const onOpenFeature = vi.fn();
+    const { text, press } = render({ role: "prospect", onOpenFeature });
+    expect(text()).toContain("Pemesanan kamar");
+    expect(text()).not.toMatch(/Rp|Keluhan terbaru|Serah terima/);
+    press("Pemesanan kamar");
+    expect(onOpenFeature).toHaveBeenCalledWith("pemesanan");
   });
 });
