@@ -375,6 +375,14 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 3. **Hari jatuh tempo dan denda.** Jatuh tempo dibatasi tanggal 1-28 dan belum ada denda/keringanan (T2b.3). Tagihan bulan pertama tidak diprorata. Perlu konfirmasi aturan bisnis pemilik.
 4. **Versi PostgreSQL.** Dev lokal memakai PostgreSQL 16 (yang terpasang), CI memakai 17 sesuai docs/stack.md. Tidak ada fitur khusus 17 yang dipakai.
 
+### Pertanyaan T1.5: jalur kontrak API (kosttertib)
+
+Pilih salah satu. Tulis jawaban di bawah pilihan yang dipilih, lalu subagent akan melanjutkan.
+
+- (a) tRPC bersama: tipe klien dibagi langsung dari router server ke web. Tidak butuh spesifikasi OpenAPI.
+- (b) `trpc-to-openapi`: router tRPC tetap sumber utama, dan spesifikasi OpenAPI dihasilkan darinya untuk klien non-TypeScript.
+
+Jawaban: ___
 ## Risiko pre-mortem (2026-12-08)
 
 Daftar ini bukan tugas dan tidak dicentang. Pemilik meninjau sebelum tindakan.
