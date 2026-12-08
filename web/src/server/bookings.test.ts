@@ -151,3 +151,57 @@ describe("uang muka saat batal (keputusan pemilik)", () => {
     expect(await prospect.bookings.cancel({ id: b.id })).toMatchObject({ dpOutcome: null });
   });
 });
+
+describe("antrean berprioritas dan konversi menjadi pemesanan", () => {
+  async function queue() {
+    const s = await setup();
+    const first = await s.prospect.bookings.joinWaitlist({ propertyId: s.w.property.id });
+    const second = await s.other.bookings.joinWaitlist({ propertyId: s.w.property.id });
+    return { ...s, first, second };
+  }
+
+  it("urut menurut prioritas lalu waktu daftar; calon melihat posisinya sendiri", async () => {
+    const { mgr, prospect, other, first, second } = await queue();
+    expect((await mgr.bookings.waitlist()).map((e) => e.id)).toEqual([first.id, second.id]);
+    await mgr.bookings.setPriority({ id: second.id, priority: 1 });
+    const list = await mgr.bookings.waitlist();
+    expect(list.map((e) => [e.id, e.position])).toEqual([
+      [second.id, 1],
+      [first.id, 2],
+    ]);
+    expect((await prospect.bookings.waitlist())[0]!.position).toBe(2);
+    expect((await other.bookings.waitlist())[0]!.position).toBe(1);
+    await expect(
+      prospect.bookings.setPriority({ id: first.id, priority: 1 }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("antrean menjadi pemesanan dengan tenggat dan uang muka, lalu keluar dari antrean", async () => {
+    const { w, mgr, prospect, first } = await queue();
+    const b = await mgr.bookings.offer({ entryId: first.id, roomId: w.room3.id });
+    expect(b).toMatchObject({
+      applicantId: w.prospect.id,
+      roomId: w.room3.id,
+      status: "pending_dp",
+      dpAmount: 200_000,
+    });
+    expect((await prospect.bookings.list()).map((x) => x.id)).toEqual([b.id]);
+    expect(await mgr.bookings.waitlist()).toHaveLength(1);
+    expect(await countAudit(w.orgId, "booking.offer")).toBe(1);
+  });
+
+  it("kamar tak tersedia, properti lain, atau organisasi lain ditolak tanpa mengubah antrean", async () => {
+    const { w, mgr, first } = await queue();
+    await expect(
+      mgr.bookings.offer({ entryId: first.id, roomId: w.room1.id }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    const foreign = await makeWorld();
+    await expect(
+      mgr.bookings.offer({ entryId: first.id, roomId: foreign.room3.id }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(
+      callerFor(foreign.manager).bookings.setPriority({ id: first.id, priority: 1 }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(await mgr.bookings.waitlist()).toHaveLength(2);
+  });
+});

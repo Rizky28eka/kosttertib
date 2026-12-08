@@ -8,6 +8,8 @@ import {
   createBooking,
   joinWaitlist,
   leaveWaitlist,
+  offerRoom,
+  setPriority,
   saveBookingSettings,
 } from "./actions";
 
@@ -36,6 +38,7 @@ export default async function BookingsPage({
   const asking = can(user.role, "booking.request");
   const [bookings, waitlist] = await Promise.all([trpc.bookings.list(), trpc.bookings.waitlist()]);
   const vacant = asking ? await trpc.rooms.list() : [];
+  const offerable = manage ? await trpc.rooms.list({ status: "available" }) : [];
   const properties = asking ? await trpc.properties.list() : [];
   const inviteCode = manage ? await trpc.bookings.inviteCode() : null;
   const settings = can(user.role, "settings.manage") ? await trpc.settings.get() : null;
@@ -171,8 +174,40 @@ export default async function BookingsPage({
         <ol>
           {waitlist.map((w) => (
             <li key={w.id}>
-              {w.propertyName}
+              {w.propertyName}, urutan {w.position}
+              {w.priority > 0 && ` (prioritas ${w.priority})`}
               {manage && `: ${w.applicantName} (${w.applicantEmail})`}
+              {manage && (
+                <>
+                  <form action={setPriority} className="row-actions">
+                    <input type="hidden" name="id" value={w.id} />
+                    <input
+                      name="priority"
+                      type="number"
+                      min={0}
+                      max={10}
+                      defaultValue={w.priority}
+                      aria-label={`Prioritas ${w.applicantName}`}
+                    />
+                    <button type="submit" className="secondary">
+                      Simpan prioritas
+                    </button>
+                  </form>
+                  <form action={offerRoom} className="row-actions">
+                    <input type="hidden" name="entryId" value={w.id} />
+                    <select name="roomId" required aria-label={`Kamar untuk ${w.applicantName}`}>
+                      {offerable
+                        .filter((r) => r.propertyId === w.propertyId)
+                        .map((r) => (
+                          <option key={r.id} value={r.id}>
+                            Kamar {r.number}
+                          </option>
+                        ))}
+                    </select>
+                    <button type="submit">Tawarkan kamar</button>
+                  </form>
+                </>
+              )}
               <form action={leaveWaitlist}>
                 <input type="hidden" name="id" value={w.id} />
                 <button type="submit" className="secondary">

@@ -238,9 +238,8 @@ export const bookingsRouter = router({
       }
     }),
 
+  /** Antrean per properti, berurut prioritas lalu waktu; posisi dihitung dari seluruh antrean. */
   waitlist: permit("booking.list").query(async ({ ctx }) => {
-    const conds = [eq(waitlistEntries.orgId, ctx.user.orgId)];
-    if (ctx.scope === "own") conds.push(eq(waitlistEntries.applicantId, ctx.user.id));
     const rows = await ctx.db
       .select({
         entry: waitlistEntries,
@@ -251,10 +250,88 @@ export const bookingsRouter = router({
       .from(waitlistEntries)
       .innerJoin(properties, eq(properties.id, waitlistEntries.propertyId))
       .innerJoin(users, eq(users.id, waitlistEntries.applicantId))
-      .where(and(...conds))
-      .orderBy(asc(waitlistEntries.createdAt));
-    return rows.map(({ entry, ...rest }) => ({ ...entry, ...rest }));
+      .where(eq(waitlistEntries.orgId, ctx.user.orgId))
+      .orderBy(desc(waitlistEntries.priority), asc(waitlistEntries.createdAt));
+    const seen = new Map<string, number>();
+    const ranked = rows.map(({ entry, ...rest }) => {
+      const position = (seen.get(entry.propertyId) ?? 0) + 1;
+      seen.set(entry.propertyId, position);
+      return { ...entry, ...rest, position };
+    });
+    return ctx.scope === "own" ? ranked.filter((e) => e.applicantId === ctx.user.id) : ranked;
   }),
+
+  setPriority: permit("booking.manage")
+    .input(idInput.extend({ priority: z.number().int().min(0).max(10) }))
+    .mutation(async ({ ctx, input }) => {
+      const [after] = await ctx.db
+        .update(waitlistEntries)
+        .set({ priority: input.priority })
+        .where(and(eq(waitlistEntries.id, input.id), eq(waitlistEntries.orgId, ctx.user.orgId)))
+        .returning();
+      if (!after) notFound("Antrean");
+      await audit(ctx.db, {
+        orgId: ctx.user.orgId,
+        actorId: ctx.user.id,
+        action: "waitlist.priority",
+        entity: "waitlist",
+        entityId: after.id,
+        after: { priority: after.priority },
+      });
+      return after;
+    }),
+
+  /** Pengelola menawarkan kamar kosong kepada pengantre; menjadi pemesanan menunggu uang muka. */
+  offer: permit("booking.manage")
+    .input(z.object({ entryId: z.string().uuid(), roomId: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const orgId = ctx.user.orgId;
+      await expireBookings(ctx.db, new Date(), orgId);
+      try {
+        return await ctx.db.transaction(async (tx) => {
+          const [entry] = await tx
+            .select()
+            .from(waitlistEntries)
+            .where(and(eq(waitlistEntries.id, input.entryId), eq(waitlistEntries.orgId, orgId)))
+            .for("update");
+          if (!entry) notFound("Antrean");
+          const [room] = await tx
+            .select()
+            .from(rooms)
+            .where(and(eq(rooms.id, input.roomId), eq(rooms.orgId, orgId)))
+            .for("update");
+          if (!room || room.propertyId !== entry.propertyId) notFound("Kamar di properti ini");
+          if (room.status !== "available" || (await pendingAgreementFor(tx, room.id)))
+            conflict("Kamar tidak tersedia");
+          const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId));
+          const [b] = await tx
+            .insert(roomBookings)
+            .values({
+              orgId,
+              roomId: room.id,
+              applicantId: entry.applicantId,
+              dpAmount: org!.bookingDp,
+              expiresAt: new Date(Date.now() + org!.bookingHoldHours * 3_600_000),
+            })
+            .returning();
+          await tx.delete(waitlistEntries).where(eq(waitlistEntries.id, entry.id));
+          await audit(tx, {
+            orgId,
+            actorId: ctx.user.id,
+            action: "booking.offer",
+            entity: "booking",
+            entityId: b!.id,
+            after: b,
+          });
+          return b!;
+        });
+      } catch (e) {
+        mapDbError(e, {
+          bookings_one_open_room: "Kamar ini sedang dipesan",
+          bookings_one_open_applicant: "Calon ini masih punya pemesanan berjalan",
+        });
+      }
+    }),
 
   joinWaitlist: permit("booking.request")
     .input(z.object({ propertyId: z.string().uuid() }))

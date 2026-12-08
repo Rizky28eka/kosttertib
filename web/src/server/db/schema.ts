@@ -625,6 +625,8 @@ export const waitlistEntries = pgTable(
     applicantId: uuid("applicant_id")
       .notNull()
       .references(() => users.id),
+    /** Lebih besar didahulukan; sama besar diurutkan menurut waktu daftar. */
+    priority: integer("priority").notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("waitlist_property_applicant_uq").on(t.propertyId, t.applicantId)],

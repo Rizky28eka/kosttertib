@@ -41,3 +41,13 @@ export async function saveBookingSettings(fd: FormData) {
     }),
   );
 }
+export async function setPriority(fd: FormData) {
+  await run(BACK, async () =>
+    (await trpc()).bookings.setPriority({ id: str(fd, "id"), priority: int(fd, "priority") ?? 0 }),
+  );
+}
+export async function offerRoom(fd: FormData) {
+  await run(BACK, async () =>
+    (await trpc()).bookings.offer({ entryId: str(fd, "entryId"), roomId: str(fd, "roomId") }),
+  );
+}
