@@ -42,6 +42,9 @@ export const ACTIONS = [
   "handover.list",
   "handover.manage",
   "handover.confirm",
+  "booking.list",
+  "booking.request",
+  "booking.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -250,6 +253,27 @@ export const PERMISSIONS: Record<Action, Record<Role, Scope>> = {
     manager: "deny",
     technician: "deny",
     tenant: "own",
+    prospect: "deny",
+  },
+  "booking.list": {
+    owner: "all",
+    manager: "all",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "own",
+  },
+  "booking.request": {
+    owner: "deny",
+    manager: "deny",
+    technician: "deny",
+    tenant: "deny",
+    prospect: "own",
+  },
+  "booking.manage": {
+    owner: "all",
+    manager: "all",
+    technician: "deny",
+    tenant: "deny",
     prospect: "deny",
   },
 };

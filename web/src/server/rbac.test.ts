@@ -50,6 +50,9 @@ const CALLS: Record<Action, (c: Caller, w: W) => Promise<unknown>> = {
       items: [{ name: "Kasur", condition: "good" }],
     }),
   "handover.confirm": (c) => c.handovers.confirm({ id: randomUUID() }),
+  "booking.list": (c) => c.bookings.list(),
+  "booking.request": (c) => c.bookings.create({ roomId: randomUUID() }),
+  "booking.manage": (c) => c.bookings.confirmDp({ id: randomUUID() }),
 };
 
 const codeOf = (p: Promise<unknown>) =>

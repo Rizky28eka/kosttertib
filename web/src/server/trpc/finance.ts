@@ -18,7 +18,14 @@ import { audit } from "../audit";
 import { applyLateFees, settle } from "../services/invoicing";
 import { badRequest, conflict, mapDbError, notFound } from "./helpers";
 
-const SETTING_KEYS = ["lateFeePerDay", "lateFeeCap", "electricityRate", "waterRate"] as const;
+const SETTING_KEYS = [
+  "lateFeePerDay",
+  "lateFeeCap",
+  "electricityRate",
+  "waterRate",
+  "bookingDp",
+  "bookingHoldHours",
+] as const;
 
 export const settingsRouter = router({
   get: permit("settings.manage").query(async ({ ctx }) => {
@@ -38,6 +45,8 @@ export const settingsRouter = router({
         lateFeeCap: rupiahSchema.optional(),
         electricityRate: rupiahSchema.optional(),
         waterRate: rupiahSchema.optional(),
+        bookingDp: rupiahSchema.optional(),
+        bookingHoldHours: z.number().int().min(1).max(168).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {

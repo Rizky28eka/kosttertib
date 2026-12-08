@@ -10,6 +10,7 @@ const NAV: { href: string; label: string; action: Action }[] = [
   { href: "/floors", label: "Denah", action: "room.manage" },
   { href: "/tenants", label: "Penghuni", action: "tenant.list" },
   { href: "/contracts", label: "Kontrak", action: "contract.list" },
+  { href: "/bookings", label: "Pemesanan", action: "booking.list" },
   { href: "/handovers", label: "Serah terima", action: "handover.list" },
   { href: "/invoices", label: "Tagihan", action: "invoice.list" },
   { href: "/payments", label: "Pembayaran", action: "payment.list" },

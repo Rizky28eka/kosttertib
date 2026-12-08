@@ -4,6 +4,7 @@ import { ROOM_STATUSES, rupiahSchema } from "@kosttertib/shared";
 import { permit, router } from "./trpc";
 import { contracts, properties, rooms } from "../db/schema";
 import { audit } from "../audit";
+import { openBookingFor } from "../services/bookings";
 import { conflict, isForeignKeyViolation, mapDbError, notFound } from "./helpers";
 
 const roomFields = {
@@ -170,6 +171,8 @@ export const roomsRouter = router({
         .where(and(eq(contracts.roomId, input.id), eq(contracts.status, "active")));
       if ((active?.n ?? 0) > 0)
         conflict("Kamar masih punya kontrak aktif; akhiri kontrak terlebih dahulu");
+      if (input.status === "maintenance" && (await openBookingFor(ctx.db, input.id)))
+        conflict("Kamar sedang dipesan; batalkan pemesanannya terlebih dahulu");
       const [after] = await ctx.db
         .update(rooms)
         .set({ status: input.status })

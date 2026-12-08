@@ -161,11 +161,12 @@ Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan den
   - Selesai bila: Pengelola dan penghuni menyelesaikan daftar periksa masuk/keluar beserta foto, selisih kerusakan tercatat, dan potongan deposit terhubung ke penyelesaian kontrak.
   - Uji: Tes integrasi pembuatan `checkin`/`checkout`, validasi potongan deposit, RBAC, serta uji alur serah terima di mobile/web.
   - Bukti (2026-12-08): Satu tabel `handovers` dengan daftar periksa JSONB (tanpa tabel `handover_items`). `web/src/server/handovers.test.ts` (8), matriks izin 3 aksi baru, `web/src/components/HandoverForm.test.tsx` (4). Dicoba di Chrome headless pada build produksi lokal dengan akun pengelola dan penghuni: masuk, setuju, keluar dengan foto dan potongan, setuju, tutup kontrak. Belum ada layar mobile.
-- [ ] **T2b.7 Daftar tunggu dan pemesanan kamar dengan uang muka**
+- [x] **T2b.7 Daftar tunggu dan pemesanan kamar dengan uang muka**
   - Scope teknis: Tabel `waitlist_entries` dan `room_bookings` (`property_id`, `room_id` nullable untuk waitlist, `applicant_id`, `dp_amount`, `expires_at`, `status` enum `waiting|pending_dp|confirmed|expired|converted`); worker `pg-boss` untuk kedaluwarsa otomatis booking melewati `expires_at`; router tRPC `booking.*` (`joinWaitlist`, `createBooking`, `confirmDp`, `convertToContract`); layar web dan mobile untuk `Calon penghuni` dan `Pengelola`.
   - Aturan bisnis & kasus tepi: Penguncian baris kamar saat booking dibuat mencegah dua calon penghuni memesan kamar yang sama bersamaan (`409`); booking kedaluwarsa otomatis melepas kunci kamar; hanya `Calon penghuni` pemilik booking atau `Pengelola`/`Pemilik` yang dapat melihat detailnya.
   - Selesai bila: Calon penghuni dapat masuk daftar tunggu atau memesan kamar dengan DP, booking otomatis kedaluwarsa jika DP telat, dan pengelola dapat mengonversi booking menjadi kontrak aktif.
   - Uji: Tes integrasi balapan booking paralel pada 1 kamar, worker kedaluwarsa booking, konversi ke kontrak, serta tes RBAC `Calon penghuni`.
+  - Bukti (2026-12-08): `web/src/server/bookings.test.ts` (8, termasuk dua calon berebut satu kamar), matriks izin 3 aksi baru. Dicoba di Chrome headless pada build produksi lokal: atur uang muka, daftar calon lewat `/join`, pesan, tandai uang muka, jadi kontrak. Kedaluwarsa dijalankan job tiap 10 menit dan juga saat data diakses. Uang muka diterima dan diverifikasi manual (belum lewat gerbang pembayaran). Belum ada layar mobile.
 
 ## Fase 2c: fitur kekinian (v2)
 
@@ -382,6 +383,8 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 
 ## Pertanyaan terbuka
 
+- **Uang muka pemesanan.** Saat dijadikan kontrak, isian deposit diawali dengan nilai uang muka dan boleh diubah pengelola. Apakah uang muka harus selalu masuk deposit, atau memotong sewa bulan pertama? Bagaimana bila dibatalkan setelah dibayar (kembali atau hangus)?
+- **T2b.2 kontrak digital.** Ditunda (2026-12-08): perlu teks pasal kontrak dari pemilik, dan keputusan apakah tanda tangan cukup persetujuan di aplikasi (hash isi) atau harus tanda tangan elektronik tersertifikasi.
 - **Penghuni tidak menyetujui potongan.** Kontrak belum bisa ditutup dengan potongan; pengelola harus menolkan potongan atau memilih deposit hangus. Perlukah pemilik bisa memaksa dengan alasan tercatat?
 - **Worker mati di `/api/health`.** Saat ini dilaporkan `degraded` dengan HTTP 200 karena aplikasi inti tetap jalan. Bila pemantau harus langsung berbunyi, ubah menjadi 503.
 1. **Penyimpanan unggahan.** Bukti bayar dan foto tiket disimpan di disk lokal (`UPLOAD_DIR`, tidak ikut Git) sampai adaptor R2/S3 (T4.5). Perlu keputusan hosting sebelum produksi.

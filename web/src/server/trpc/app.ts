@@ -3,6 +3,7 @@ import { authRouter } from "./auth";
 import { propertiesRouter, roomsRouter } from "./rooms";
 import { floorsRouter } from "./floors";
 import { handoversRouter } from "./handovers";
+import { bookingsRouter } from "./bookings";
 import { contractsRouter, staffRouter, tenantsRouter } from "./people";
 import { invoicesRouter, paymentsRouter } from "./billing";
 import {
@@ -21,6 +22,7 @@ export const appRouter = router({
   rooms: roomsRouter,
   floors: floorsRouter,
   handovers: handoversRouter,
+  bookings: bookingsRouter,
   tenants: tenantsRouter,
   contracts: contractsRouter,
   invoices: invoicesRouter,

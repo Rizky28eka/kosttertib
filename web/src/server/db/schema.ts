@@ -50,6 +50,9 @@ export const organizations = pgTable("organizations", {
   /** Tarif per kWh dan per m3 untuk tagihan berbasis meter; 0 = pakai nominal tetap kontrak. */
   electricityRate: integer("electricity_rate").notNull().default(0),
   waterRate: integer("water_rate").notNull().default(0),
+  /** Uang muka pemesanan kamar dan lama kamar ditahan menunggu pembayarannya. */
+  bookingDp: integer("booking_dp").notNull().default(0),
+  bookingHoldHours: integer("booking_hold_hours").notNull().default(24),
   createdAt: createdAt(),
 });
 
@@ -550,4 +553,62 @@ export const handovers = pgTable(
     index("handovers_org_idx").on(t.orgId),
     check("handovers_deduction_nonneg", sql`${t.deductionAmount} >= 0`),
   ],
+);
+
+export const bookingStatusEnum = pgEnum("booking_status", [
+  "pending_dp",
+  "confirmed",
+  "expired",
+  "cancelled",
+  "converted",
+]);
+
+export const roomBookings = pgTable(
+  "room_bookings",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id),
+    applicantId: uuid("applicant_id")
+      .notNull()
+      .references(() => users.id),
+    dpAmount: integer("dp_amount").notNull(),
+    status: bookingStatusEnum("status").notNull().default("pending_dp"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    contractId: uuid("contract_id").references(() => contracts.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Satu kamar dan satu calon hanya boleh punya satu pemesanan yang masih berjalan.
+    uniqueIndex("bookings_one_open_room")
+      .on(t.roomId)
+      .where(sql`${t.status} in ('pending_dp', 'confirmed')`),
+    uniqueIndex("bookings_one_open_applicant")
+      .on(t.applicantId)
+      .where(sql`${t.status} in ('pending_dp', 'confirmed')`),
+    index("bookings_org_idx").on(t.orgId),
+    check("bookings_dp_nonneg", sql`${t.dpAmount} >= 0`),
+  ],
+);
+
+export const waitlistEntries = pgTable(
+  "waitlist_entries",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => properties.id, { onDelete: "cascade" }),
+    applicantId: uuid("applicant_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("waitlist_property_applicant_uq").on(t.propertyId, t.applicantId)],
 );

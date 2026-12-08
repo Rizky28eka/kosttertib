@@ -6,10 +6,12 @@ describe("matriks izin", () => {
   it("lengkap: setiap aksi punya sel untuk setiap peran", () => {
     for (const a of ACTIONS) for (const r of ROLES) expect(PERMISSIONS[a][r]).toBeDefined();
   });
-  it("calon penghuni tidak punya akses selain kamar kosong", () => {
+  it("calon penghuni hanya melihat kamar kosong dan mengurus pemesanannya sendiri", () => {
     const allowed = ACTIONS.filter((a) => can("prospect", a));
-    expect(allowed).toEqual(["room.list"]);
+    expect(allowed).toEqual(["room.list", "booking.list", "booking.request"]);
     expect(scopeFor("prospect", "room.list")).toBe("vacant");
+    expect(scopeFor("prospect", "booking.list")).toBe("own");
+    expect(can("prospect", "booking.manage")).toBe(false);
   });
   it("teknisi hanya tiket yang ditugaskan", () => {
     expect(scopeFor("technician", "ticket.list")).toBe("assigned");
