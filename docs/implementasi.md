@@ -126,11 +126,12 @@ Setiap fitur dikerjakan sebagai potongan vertikal: basis data, API, web, mobile 
 
 Dikerjakan setelah fase 2 stabil. Urutan di dalam fase ini boleh disesuaikan dengan nilai bagi pengguna.
 
-- [ ] **T2b.1 Beberapa properti dan lantai dengan denah kamar**
+- [x] **T2b.1 Beberapa properti dan lantai dengan denah kamar**
   - Scope teknis: Tabel `floors` (`property_id`, `floor_number`, `name`); posisi kamar disimpan di `rooms` (`floor_id`, `grid_x`, `grid_y`) dengan indeks unik per sel agar tumpang tindih ditolak basis data; router tRPC `properties.*` (termasuk `delete`) dan `floors.*` (`list`, `create`, `delete`, `saveLayout`); halaman web pemilih properti aktif dan kanvas denah interaktif per lantai yang menampilkan status kamar.
   - Aturan bisnis & kasus tepi: Nomor lantai unik per properti; koordinat kamar tidak boleh bertumpuk di grid lantai yang sama (`409`); penghapusan lantai/properti ditolak jika masih memiliki kamar atau kontrak aktif (`409`); seluruh query memfilter `organization_id` dan `property_id` yang diizinkan.
   - Selesai bila: Pemilik dapat menambah multi-properti (sesuai matriks peran); pemilik/pengelola dapat menyusun denah lantai, dan memantau okupansi visual per lantai di web.
   - Uji: Tes integrasi keunikan lantai/koordinat dan proteksi hapus, tes RBAC, serta tes komponen kanvas denah web.
+  - Bukti (2026-12-08): `web/src/server/floors.test.ts` (7: keunikan nomor lantai, simpan/tukar posisi, sel bertumpuk dan kamar ganda ditolak, isolasi properti dan organisasi, proteksi hapus, peran ditolak) dan `web/src/components/FloorPlan.test.tsx` (4). Dicoba di Chrome headless terhadap build produksi lokal: tambah lantai, taruh kamar, tersimpan setelah muat ulang, pesan nomor ganda, tanpa galat konsol, lebar 320px tanpa gulir halaman. Skrip browser itu belum menjadi bagian CI. Kisi 8 kolom x 12 baris.
 - [ ] **T2b.2 Kontrak digital dengan tanda tangan dan perpanjangan otomatis**
   - Scope teknis: Kolom tambahan pada `contracts` (`template_version`, `signed_pdf_url`, `resident_signature_hash`, `signed_at`, `auto_renew`, `renewal_notice_days`); worker `pg-boss` harian untuk mendeteksi kontrak mendekati `end_date` dan membuat perpanjangan otomatis; endpoint pembuatan PDF kontrak; layar web dan mobile penandatanganan digital.
   - Aturan bisnis & kasus tepi: Kontrak berstatus `draft` tidak bisa menjadi `active` sebelum ditandatangani penghuni (`409`); tanda tangan mengunci isi pasal (hash SHA-256) sehingga perubahan nominal/tanggal setelah tanda tangan mewajibkan kontrak baru; perpanjangan otomatis idempoten dan dilewati jika penghuni mengajukan berhenti.

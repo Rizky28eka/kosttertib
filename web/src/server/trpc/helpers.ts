@@ -24,6 +24,11 @@ export function badRequest(message: string): never {
   throw new TRPCError({ code: "BAD_REQUEST", message });
 }
 
+export function isForeignKeyViolation(e: unknown): boolean {
+  const err = e as { code?: string; cause?: { code?: string } };
+  return (err.code ?? err.cause?.code) === "23503";
+}
+
 /** Mengubah galat pelanggaran unik/cek basis data menjadi pesan yang ramah. */
 export function mapDbError(e: unknown, messages: Record<string, string>): never {
   const err = e as {

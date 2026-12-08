@@ -17,7 +17,7 @@ export async function run(path: string, fn: () => Promise<unknown>): Promise<nev
   } catch (e) {
     const m = errMsg(e);
     if (m === null) throw e;
-    redirect(`${path}?e=${encodeURIComponent(m)}`);
+    redirect(`${path}${path.includes("?") ? "&" : "?"}e=${encodeURIComponent(m)}`);
   }
   redirect(path);
 }

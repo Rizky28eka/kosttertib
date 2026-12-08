@@ -70,3 +70,6 @@ export function formatRupiah(n: number): string {
 
 /** Batas hari jatuh tempo: 28 agar valid di semua bulan. */
 export const MAX_DUE_DAY = 28;
+
+/** Ukuran kisi denah per lantai. */
+export const FLOOR_GRID = { cols: 8, rows: 12 } as const;

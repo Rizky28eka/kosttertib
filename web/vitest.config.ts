@@ -6,10 +6,11 @@ import { join } from "node:path";
 const testDb = process.env.TEST_DATABASE_URL ?? "postgres://localhost:5432/kosttertib_test";
 
 export default defineConfig({
+  esbuild: { jsx: "automatic" },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     globalSetup: ["./src/test/global-setup.ts"],
     // Satu basis data uji bersama: file tes dijalankan berurutan.
     fileParallelism: false,

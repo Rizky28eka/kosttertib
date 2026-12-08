@@ -6,6 +6,7 @@ import { logoutAction } from "../login/actions";
 const NAV: { href: string; label: string; action: Action }[] = [
   { href: "/dashboard", label: "Ringkasan", action: "announcement.list" },
   { href: "/rooms", label: "Kamar", action: "room.list" },
+  { href: "/floors", label: "Denah", action: "room.manage" },
   { href: "/tenants", label: "Penghuni", action: "tenant.list" },
   { href: "/contracts", label: "Kontrak", action: "contract.list" },
   { href: "/invoices", label: "Tagihan", action: "invoice.list" },

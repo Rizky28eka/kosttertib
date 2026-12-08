@@ -4,7 +4,7 @@ import { ROOM_STATUSES, rupiahSchema } from "@kosttertib/shared";
 import { permit, router } from "./trpc";
 import { contracts, properties, rooms } from "../db/schema";
 import { audit } from "../audit";
-import { conflict, mapDbError, notFound } from "./helpers";
+import { conflict, isForeignKeyViolation, mapDbError, notFound } from "./helpers";
 
 const roomFields = {
   number: z.string().trim().min(1).max(20),
@@ -42,6 +42,33 @@ export const propertiesRouter = router({
         after: p,
       });
       return p!;
+    }),
+  /** Hanya properti tanpa kamar; lantai kosong ikut terhapus. */
+  delete: permit("property.manage")
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const [before] = await ctx.db
+        .select()
+        .from(properties)
+        .where(and(eq(properties.id, input.id), eq(properties.orgId, ctx.user.orgId)))
+        .limit(1);
+      if (!before) notFound("Properti");
+      try {
+        await ctx.db.delete(properties).where(eq(properties.id, input.id));
+      } catch (e) {
+        if (isForeignKeyViolation(e))
+          conflict("Properti masih memiliki kamar atau catatan keuangan");
+        throw e;
+      }
+      await audit(ctx.db, {
+        orgId: ctx.user.orgId,
+        actorId: ctx.user.id,
+        action: "property.delete",
+        entity: "property",
+        entityId: input.id,
+        before,
+      });
+      return { ok: true };
     }),
 });
 

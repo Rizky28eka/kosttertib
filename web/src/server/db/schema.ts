@@ -136,6 +136,23 @@ export const properties = pgTable("properties", {
   createdAt: createdAt(),
 });
 
+export const floors = pgTable(
+  "floors",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => properties.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    name: varchar("name", { length: 60 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("floors_property_number_uq").on(t.propertyId, t.number)],
+);
+
 export const rooms = pgTable(
   "rooms",
   {
@@ -154,10 +171,19 @@ export const rooms = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     status: roomStatusEnum("status").notNull().default("available"),
+    /** Posisi pada denah; ketiganya terisi atau ketiganya kosong. */
+    floorId: uuid("floor_id").references(() => floors.id),
+    gridX: integer("grid_x"),
+    gridY: integer("grid_y"),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex("rooms_property_number_uq").on(t.propertyId, t.number),
+    uniqueIndex("rooms_floor_cell_uq").on(t.floorId, t.gridX, t.gridY),
+    check(
+      "rooms_cell_complete",
+      sql`(${t.floorId} is null) = (${t.gridX} is null) and (${t.floorId} is null) = (${t.gridY} is null)`,
+    ),
     index("rooms_org_idx").on(t.orgId),
     check("rooms_price_nonneg", sql`${t.priceMonthly} >= 0`),
   ],
