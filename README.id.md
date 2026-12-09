@@ -37,6 +37,26 @@
 - Unduh dan hapus data pribadi
 - Atur ulang kata sandi lewat email (aktif bila SMTP dikonfigurasi)
 
+## Tangkapan layar
+
+Diambil dari aplikasi web sungguhan dengan database lokal berisi data demo fiktif (Kos Melati Demo).
+
+| Masuk | Ringkasan | Kamar |
+|---|---|---|
+| ![Masuk](docs/screenshots/00-masuk.jpg) | ![Ringkasan](docs/screenshots/01-dasbor.jpg) | ![Kamar](docs/screenshots/02-kamar.jpg) |
+
+| Penghuni | Tagihan | Pembayaran |
+|---|---|---|
+| ![Penghuni](docs/screenshots/03-penghuni.jpg) | ![Tagihan](docs/screenshots/04-tagihan.jpg) | ![Pembayaran](docs/screenshots/05-pembayaran.jpg) |
+
+| Keuangan | Tiket keluhan | Kontrak |
+|---|---|---|
+| ![Keuangan](docs/screenshots/06-keuangan.jpg) | ![Tiket keluhan](docs/screenshots/07-keluhan.jpg) | ![Kontrak](docs/screenshots/08-kontrak.jpg) |
+
+| Meter utilitas | Halaman publik kamar kosong | |
+|---|---|---|
+| ![Meter utilitas](docs/screenshots/09-meter.jpg) | ![Halaman publik](docs/screenshots/10-halaman-publik.jpg) | |
+
 ## Belum tersedia
 
 - Pembayaran QRIS/virtual account, WhatsApp, notifikasi push, dan fitur AI

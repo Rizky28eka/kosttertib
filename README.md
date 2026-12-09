@@ -37,6 +37,26 @@
 - Personal data export and deletion
 - Password reset by email (active once SMTP is configured)
 
+## Screenshots
+
+Captured from the real web app against a locally seeded database, using fictional demo data (Kos Melati Demo).
+
+| Sign in | Overview | Rooms |
+|---|---|---|
+| ![Sign in](docs/screenshots/00-masuk.jpg) | ![Overview](docs/screenshots/01-dasbor.jpg) | ![Rooms](docs/screenshots/02-kamar.jpg) |
+
+| Tenants | Invoices | Payments |
+|---|---|---|
+| ![Tenants](docs/screenshots/03-penghuni.jpg) | ![Invoices](docs/screenshots/04-tagihan.jpg) | ![Payments](docs/screenshots/05-pembayaran.jpg) |
+
+| Finance | Complaint tickets | Contracts |
+|---|---|---|
+| ![Finance](docs/screenshots/06-keuangan.jpg) | ![Complaint tickets](docs/screenshots/07-keluhan.jpg) | ![Contracts](docs/screenshots/08-kontrak.jpg) |
+
+| Utility meters | Public vacancy page | |
+|---|---|---|
+| ![Utility meters](docs/screenshots/09-meter.jpg) | ![Public vacancy page](docs/screenshots/10-halaman-publik.jpg) | |
+
 ## Not available yet
 
 - QRIS/virtual account payments, WhatsApp, push notifications and AI features
