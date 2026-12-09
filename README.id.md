@@ -12,6 +12,10 @@
 
 > Bolo Digital · Web online untuk **uji coba** · Aplikasi mobile belum dirilis
 
+![Aplikasi penghuni KostTertib di ponsel](docs/images/mockup.jpg)
+
+*Mockup ponsel oleh [Mockuuups Studio](https://mockuuups.studio).*
+
 ## Tautan
 
 | | |
@@ -56,6 +60,18 @@ Diambil dari aplikasi web sungguhan dengan database lokal berisi data demo fikti
 | Meter utilitas | Halaman publik kamar kosong | |
 |---|---|---|
 | ![Meter utilitas](docs/screenshots/09-meter.jpg) | ![Halaman publik](docs/screenshots/10-halaman-publik.jpg) | |
+
+## Tangkapan layar aplikasi mobile
+
+Aplikasi penghuni (Expo, React Native), dijalankan di iOS Simulator terhadap server lokal berisi data demo fiktif. Aplikasinya **belum dirilis**.
+
+| Masuk | Beranda | Tagihan |
+|---|---|---|
+| ![Masuk](docs/images/m-sign-in.jpg) | ![Beranda](docs/images/m-home.jpg) | ![Tagihan](docs/images/m-invoices.jpg) |
+
+| Keluhan | Beranda, tema gelap | Notifikasi, tema gelap |
+|---|---|---|
+| ![Keluhan](docs/images/m-tickets.jpg) | ![Beranda, tema gelap](docs/images/m-home-dark.jpg) | ![Notifikasi, tema gelap](docs/images/m-notifications-dark.jpg) |
 
 ## Belum tersedia
 
