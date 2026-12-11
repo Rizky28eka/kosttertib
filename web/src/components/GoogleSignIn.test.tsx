@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { GoogleSignIn } from "./GoogleSignIn";
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
   delete window.google;
   document.head.querySelectorAll("script").forEach((s) => s.remove());
 });
@@ -42,7 +46,7 @@ describe("GoogleSignIn (T2d.13)", () => {
       nonce: g.calls[0]!.cfg.nonce,
       orgSlug: "kos-melati",
     });
-    expect((await screen.findByRole("alert")).textContent).toBe("Masuk gagal. Coba lagi.");
+    expect(toast.error).toHaveBeenCalledWith("Masuk gagal. Coba lagi.");
   });
 
   it("tanpa token dari Google tidak memanggil server", async () => {
@@ -52,12 +56,14 @@ describe("GoogleSignIn (T2d.13)", () => {
     await waitFor(() => expect(g.calls).toHaveLength(1));
     await g.calls[0]!.cfg.callback({});
     expect(signIn).not.toHaveBeenCalled();
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/tidak mengirim token/));
   });
 
   it("bila skrip Google gagal dimuat, pengguna diarahkan ke email dan kata sandi", async () => {
     render(<GoogleSignIn clientId="k" signIn={vi.fn()} />);
     document.head.querySelector("script")!.dispatchEvent(new Event("error"));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/email dan kata sandi/);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/email dan kata sandi/)),
+    );
   });
 });

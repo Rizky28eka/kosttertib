@@ -1,16 +1,11 @@
-import { CircleAlert } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ToastMessage } from "@/components/ToastMessage";
 import { Badge } from "@/components/ui/badge";
 
-/** Pesan galat dari Server Action (?e=...). */
+/** Pesan galat dari Server Action (?e=...), tampil sebagai toast. */
 export function ErrorNotice({ message }: { message?: string }) {
   if (!message) return null;
-  return (
-    <Alert variant="destructive" role="alert">
-      <CircleAlert />
-      <AlertDescription>{message}</AlertDescription>
-    </Alert>
-  );
+  // Kunci baru tiap render server, supaya galat yang sama muncul lagi saat aksi diulang.
+  return <ToastMessage key={crypto.randomUUID()} type="error" message={message} />;
 }
 
 /** Keadaan kosong: satu kalimat yang menjelaskan mengapa kosong. */

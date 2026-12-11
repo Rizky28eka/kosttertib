@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
 
 type Gis = {
   accounts: {
@@ -53,7 +54,6 @@ export function GoogleSignIn({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const slug = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,14 +66,16 @@ export function GoogleSignIn({
           client_id: clientId,
           nonce,
           callback: async ({ credential }) => {
-            if (!credential) return setError("Google tidak mengirim token. Coba lagi.");
-            setError(null);
+            if (!credential) {
+              toast.error("Google tidak mengirim token. Coba lagi.");
+              return;
+            }
             const res = await signIn({
               idToken: credential,
               nonce,
               orgSlug: slug.current?.value.trim() || undefined,
             });
-            if (res?.error) setError(res.error);
+            if (res?.error) toast.error(res.error);
           },
         });
         gis.accounts.id.renderButton(box.current, {
@@ -83,7 +85,7 @@ export function GoogleSignIn({
           locale: "id",
         });
       })
-      .catch(() => setError("Tombol Google tidak dapat dimuat. Gunakan email dan kata sandi."));
+      .catch(() => toast.error("Tombol Google tidak dapat dimuat. Gunakan email dan kata sandi."));
     return () => {
       cancelled = true;
     };
@@ -96,11 +98,6 @@ export function GoogleSignIn({
         <input ref={slug} name="orgSlug" maxLength={60} autoComplete="off" />
       </label>
       <div ref={box} />
-      {error && (
-        <p className="err" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

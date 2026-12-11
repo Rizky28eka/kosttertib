@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { toast } from "sonner";
 
 const g = {
   width: 18,
@@ -52,19 +52,16 @@ function ComingSoon({
   mark: React.ReactNode;
   message: string;
 }) {
-  const [shown, setShown] = useState(false);
   return (
-    <div className="social-item">
-      <button type="button" className="secondary social-btn" onClick={() => setShown(true)}>
-        {mark}
-        {label}
-      </button>
-      {shown && (
-        <p className="muted" role="status">
-          {message}
-        </p>
-      )}
-    </div>
+    <button
+      type="button"
+      className="secondary social-btn"
+      // id: klik berulang memperbarui toast yang sama, bukan menumpuk.
+      onClick={() => toast.info(message, { id: label })}
+    >
+      {mark}
+      {label}
+    </button>
   );
 }
 

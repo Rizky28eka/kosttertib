@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { HandoverForm } from "./HandoverForm";
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 const items = () =>
@@ -55,7 +59,9 @@ describe("formulir serah terima (T2b.6)", () => {
     );
     setup();
     upload(png);
-    expect((await screen.findByRole("alert")).textContent).toContain("maksimal 5 MB");
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("maksimal 5 MB")),
+    );
     expect(items()[0].photoIds).toEqual([]);
   });
 

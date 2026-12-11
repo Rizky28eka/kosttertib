@@ -490,3 +490,9 @@
     }
   }
 }
+
+/* Tombol tutup toast tidak boleh mewarisi ukuran tombol halaman publik/auth. */
+[data-sonner-toast] [data-close-button] {
+  min-height: 0;
+  padding: 0;
+}

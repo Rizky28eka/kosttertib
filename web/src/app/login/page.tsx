@@ -32,8 +32,12 @@ export default async function LoginPage({
   return (
     <>
       <DemoNotice />
-      <AuthShell title="Masuk ke KostTertib" intro="Lanjutkan mengelola kos Anda." error={e}>
-        {ok && <p role="status">Kata sandi sudah diganti. Silakan masuk.</p>}
+      <AuthShell
+        title="Masuk ke KostTertib"
+        intro="Lanjutkan mengelola kos Anda."
+        error={e}
+        success={ok ? "Kata sandi sudah diganti. Silakan masuk." : undefined}
+      >
         <form action={loginAction} className="auth-fields">
           <IconField label="Email" icon={MailIcon}>
             <input

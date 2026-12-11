@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   formatRupiah,
   HANDOVER_CONDITION_LABEL,
@@ -11,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Field } from "@/components/app/field";
-import { ErrorNotice } from "@/components/app/feedback";
 
 const blank = (name = ""): HandoverItem => ({ name, condition: "good", note: "", photoIds: [] });
 
@@ -37,7 +37,6 @@ export function HandoverForm({
       (item, key) => ({ ...item, key }),
     ),
   );
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(0);
 
   const patch = (key: number, change: (row: Row) => Partial<Row>) =>
@@ -46,7 +45,6 @@ export function HandoverForm({
   // Foto diunggah satu per satu agar formulir tidak melampaui batas ukuran kiriman.
   async function attach(key: number, file: File | undefined) {
     if (!file) return;
-    setError(null);
     setBusy((n) => n + 1);
     try {
       const res = await fetch("/api/upload", { method: "POST", body: file });
@@ -54,7 +52,7 @@ export function HandoverForm({
       if (!res.ok || !body.id) throw new Error(body.error ?? "Unggah gagal");
       patch(key, (r) => ({ photoIds: [...r.photoIds, body.id!] }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unggah gagal");
+      toast.error(e instanceof Error ? e.message : "Unggah gagal");
     } finally {
       setBusy((n) => n - 1);
     }
@@ -69,7 +67,6 @@ export function HandoverForm({
         name="items"
         value={JSON.stringify(rows.map(({ key: _key, ...item }) => item))}
       />
-      <ErrorNotice message={error ?? undefined} />
       {rows.map((r, i) => (
         <fieldset key={r.key} className="m-0 grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
           <legend className="px-1 text-sm font-semibold">Barang {i + 1}</legend>

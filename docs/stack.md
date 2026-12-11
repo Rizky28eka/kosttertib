@@ -19,7 +19,7 @@ Domain sederhana dengan banyak formulir dan tagihan. Satu proyek TypeScript deng
 
 ## Catatan: shadcn/ui di samping CSS lama
 
-Masalah: pemilik ingin seluruh dashboard memakai shadcn/ui, sementara halaman publik tidak boleh berubah. Pilihan: Tailwind 4 **tanpa preflight global**; `globals.css` lama berada di `@layer legacy` dan dibatasi ke halaman tanpa kerangka dashboard; dashboard memakai reset sendiri. Harga: dua sistem gaya sampai halaman publik dan auth dimigrasikan, dan tambahan dependensi (tailwindcss, @tailwindcss/postcss, postcss, radix-ui, lucide-react, class-variance-authority, cn). Rincian: [migrasi-shadcn.md](migrasi-shadcn.md).
+Masalah: pemilik ingin seluruh dashboard memakai shadcn/ui, sementara halaman publik tidak boleh berubah. Pilihan: Tailwind 4 **tanpa preflight global**; `globals.css` lama berada di `@layer legacy` dan dibatasi ke halaman tanpa kerangka dashboard; dashboard memakai reset sendiri. Harga: dua sistem gaya sampai halaman publik dan auth dimigrasikan, dan tambahan dependensi (tailwindcss, @tailwindcss/postcss, postcss, radix-ui, lucide-react, class-variance-authority, cn, sonner untuk toast). Rincian: [migrasi-shadcn.md](migrasi-shadcn.md).
 
 ## Aturan perubahan
 

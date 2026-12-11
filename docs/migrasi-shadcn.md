@@ -48,6 +48,6 @@ Dijalankan pada build produksi lokal dengan data seed fiktif, Chrome lewat `play
 - Skrip uji peramban ada di luar repositori (folder sementara), jadi belum bisa diulang oleh orang lain atau CI.
 - Tidak semua tombol diklik. Misalnya prioritas dan penawaran antrean, hapus lantai atau properti, unggah foto kamar, berlakukan potongan deposit, dan tandai notifikasi terbaca hanya diperiksa tampilannya; logika server-nya diuji Vitest.
 - Pencarian, filter, pagination, dan pengurutan tabel tidak ada sebelum migrasi dan tidak ditambahkan (lihat T2d.4).
-- Animasi buka-tutup dialog dan menu (`tw-animate-css`) tidak dipasang. Tidak ada Sonner/toast; galat tampil sebagai Alert.
+- Animasi buka-tutup dialog dan menu (`tw-animate-css`) tidak dipasang. Pesan sukses di dashboard belum ada; toast (Sonner) dipakai untuk galat dan keterangan di dashboard dan halaman auth.
 - Belum diuji: Safari, Firefox, perangkat fisik, pembaca layar, dan pemeriksaan kontras otomatis.
 - Tangkapan layar di `docs/screenshots/` masih memperlihatkan desain lama.

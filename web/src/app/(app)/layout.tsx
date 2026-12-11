@@ -7,6 +7,7 @@ import { UserMenu } from "@/components/app/user-menu";
 import { AppSidebar, type NavGroup } from "@/components/AppSidebar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Toaster } from "@/components/ui/sonner";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
 const NAV: { group: string; href: string; label: string; action: Action }[] = [
@@ -45,6 +46,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
   return (
     <>
+      {/* Sebelum konten agar siap menerima galat dari halaman. */}
+      <Toaster />
       <DemoNotice />
       <SidebarProvider>
         <AppSidebar groups={groups} />
