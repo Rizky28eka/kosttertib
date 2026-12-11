@@ -5,6 +5,7 @@ import { emailSchema } from "@kosttertib/shared";
 import { getDb } from "@/server/db/client";
 import { ACCESS_COOKIE } from "@/server/context";
 import { login, logout } from "@/server/services/auth";
+import { DEMO_LOGINS, demoLogin, type DemoRole } from "@/server/services/demo";
 import { clearSessionCookies, setSessionCookies } from "@/lib/session";
 import { errMsg, str } from "@/lib/actions-util";
 import { allowAuthAttempt, TOO_MANY } from "@/lib/limit";
@@ -26,4 +27,17 @@ export async function logoutAction() {
   if (access) await logout(getDb(), access);
   await clearSessionCookies();
   redirect("/login");
+}
+
+/** Instalasi demo saja: masuk sebagai akun demo yang tetap, tanpa kata sandi. */
+export async function demoLoginAction(fd: FormData) {
+  if (!(await allowAuthAttempt("login"))) redirect(`/login?e=${encodeURIComponent(TOO_MANY)}`);
+  const role = str(fd, "role");
+  try {
+    if (!Object.hasOwn(DEMO_LOGINS, role)) throw new Error("Peran demo tidak dikenal");
+    await setSessionCookies(await demoLogin(getDb(), role as DemoRole));
+  } catch (e) {
+    redirect(`/login?e=${encodeURIComponent(errMsg(e) ?? "Mode demo tidak tersedia")}`);
+  }
+  redirect("/dashboard");
 }

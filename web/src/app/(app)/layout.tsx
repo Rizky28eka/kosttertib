@@ -3,6 +3,7 @@ import Link from "next/link";
 import { can, ROLE_LABEL, type Action } from "@kosttertib/shared";
 import { api, requireUser } from "@/lib/session";
 import { logoutAction } from "../login/actions";
+import { DemoNotice } from "@/components/DemoNotice";
 
 const NAV: { href: string; label: string; action: Action }[] = [
   { href: "/dashboard", label: "Ringkasan", action: "announcement.list" },
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { unread } = await trpc.notifications.list();
   return (
     <>
+      <DemoNotice />
       <header className="top">
         <strong>KostTertib</strong>
         {/* Menu hanya kemudahan; izin sebenarnya diperiksa di server. */}

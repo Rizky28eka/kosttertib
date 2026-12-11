@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/AuthShell";
-import { loginAction } from "./actions";
+import { env } from "@/server/env";
+import { DemoNotice } from "@/components/DemoNotice";
+import { demoLoginAction, loginAction } from "./actions";
+
+const DEMO_ROLES = [
+  ["owner", "Pemilik"],
+  ["manager", "Pengelola"],
+  ["technician", "Teknisi"],
+  ["tenant", "Penghuni"],
+] as const;
 
 export const metadata: Metadata = {
   title: "Masuk",
@@ -15,25 +24,39 @@ export default async function LoginPage({
 }) {
   const { e, ok } = await searchParams;
   return (
-    <AuthShell title="Masuk ke KostTertib" intro="Lanjutkan mengelola kos Anda." error={e}>
-      {ok && <p role="status">Kata sandi sudah diganti. Silakan masuk.</p>}
-      <form action={loginAction} className="auth-fields">
-        <label>
-          Email
-          <input name="email" type="email" required autoComplete="username" />
-        </label>
-        <label>
-          Kata sandi
-          <input name="password" type="password" required autoComplete="current-password" />
-        </label>
-        <button type="submit">Masuk</button>
-      </form>
-      <p>
-        <Link href="/forgot">Lupa kata sandi?</Link>
-      </p>
-      <p>
-        <Link href="/register">Daftar sebagai pemilik kos baru</Link>
-      </p>
-    </AuthShell>
+    <>
+      <DemoNotice />
+      <AuthShell title="Masuk ke KostTertib" intro="Lanjutkan mengelola kos Anda." error={e}>
+        {ok && <p role="status">Kata sandi sudah diganti. Silakan masuk.</p>}
+        <form action={loginAction} className="auth-fields">
+          <label>
+            Email
+            <input name="email" type="email" required autoComplete="username" />
+          </label>
+          <label>
+            Kata sandi
+            <input name="password" type="password" required autoComplete="current-password" />
+          </label>
+          <button type="submit">Masuk</button>
+        </form>
+        <p>
+          <Link href="/forgot">Lupa kata sandi?</Link>
+        </p>
+        <p>
+          <Link href="/register">Daftar sebagai pemilik kos baru</Link>
+        </p>
+        {env().DEMO_MODE && (
+          <form action={demoLoginAction} className="card">
+            <h2>Coba demo</h2>
+            <p className="muted">Masuk tanpa kata sandi dengan data contoh. Pilih perannya:</p>
+            {DEMO_ROLES.map(([role, label]) => (
+              <button key={role} type="submit" name="role" value={role} className="secondary">
+                {label}
+              </button>
+            ))}
+          </form>
+        )}
+      </AuthShell>
+    </>
   );
 }

@@ -413,3 +413,12 @@ header.top a.top-link {
   display: inline-flex;
   align-items: center;
 }
+
+.demo-notice {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  background: var(--accent);
+  color: var(--accent-fg);
+}

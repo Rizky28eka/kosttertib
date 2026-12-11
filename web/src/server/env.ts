@@ -30,6 +30,14 @@ const schema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
+  /**
+   * Instalasi demo (T2d.14): tombol "Coba demo", spanduk, dan reset harian yang MENGOSONGKAN seluruh
+   * basis data. Hanya untuk instalasi terpisah yang tidak berisi data sungguhan.
+   */
+  DEMO_MODE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   // Masuk sosial (T3.1c): mati secara bawaan. ID klien bukan rahasia, tetap diatur lewat lingkungan.
   GOOGLE_SIGNIN_ENABLED: z
     .enum(["true", "false"])
@@ -63,6 +71,14 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     .refine((e) => !(e.PAYMENT_SIMULATION && e.MIDTRANS_ENABLED), {
       path: ["PAYMENT_SIMULATION"],
       message: "Tidak boleh aktif bersama MIDTRANS_ENABLED",
+    })
+    .refine((e) => !(e.DEMO_MODE && e.MIDTRANS_ENABLED), {
+      path: ["DEMO_MODE"],
+      message: "Instalasi demo tidak boleh memakai MIDTRANS_ENABLED",
+    })
+    .refine((e) => !(e.DEMO_MODE && e.WHATSAPP_ENABLED), {
+      path: ["DEMO_MODE"],
+      message: "Instalasi demo tidak boleh memakai WHATSAPP_ENABLED",
     })
     .refine((e) => !e.SMTP_HOST || e.MAIL_FROM, {
       path: ["MAIL_FROM"],

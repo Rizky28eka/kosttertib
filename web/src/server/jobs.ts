@@ -7,11 +7,15 @@ import { beat, HEARTBEAT_MS } from "./services/health";
 import { expireBookings } from "./services/bookings";
 import { renewContracts } from "./services/renewals";
 import { deliverPending } from "./services/notifications";
+import { resetDemo } from "./services/demo";
+import { env } from "./env";
+import { randomBytes } from "node:crypto";
 
 export const MONTHLY_INVOICE_QUEUE = "generate-monthly-invoices";
 export const DAILY_QUEUE = "daily-overdue";
 export const BOOKING_QUEUE = "expire-bookings";
 export const DELIVERY_QUEUE = "deliver-notifications";
+export const DEMO_RESET_QUEUE = "reset-demo";
 
 const todayJakarta = (now: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);
@@ -51,6 +55,16 @@ export async function startWorker(connectionString: string, db: Db) {
   await boss.work(DELIVERY_QUEUE, async () => {
     await deliverPending(db);
   });
+  if (env().DEMO_MODE) {
+    // Instalasi demo: kosongkan dan isi ulang tiap hari pukul 03.00 WIB. Tanpa cadangan.
+    await boss.createQueue(DEMO_RESET_QUEUE);
+    await boss.schedule(DEMO_RESET_QUEUE, "0 3 * * *", {}, { tz: "Asia/Jakarta" });
+    await boss.work(DEMO_RESET_QUEUE, async () => {
+      // Masuk demo tanpa kata sandi; kata sandi akun demo acak dan tidak diketahui siapa pun.
+      await resetDemo(db, randomBytes(24).toString("hex"));
+      console.log("[job] data demo direset");
+    });
+  }
   await boss.createQueue(DAILY_QUEUE);
   await boss.schedule(DAILY_QUEUE, "0 9 * * *", {}, { tz: "Asia/Jakarta" });
   await boss.work(DAILY_QUEUE, async () => {
