@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthShell } from "@/components/AuthShell";
+import { AuthShell, IconField, LockIcon, MailIcon } from "@/components/AuthShell";
 import { env } from "@/server/env";
 import { DemoNotice } from "@/components/DemoNotice";
 import { getSocialVerifier } from "@/server/integrations/social";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
+import { FacebookComingSoon, GoogleNotConfigured } from "@/components/SocialButtons";
 import { demoLoginAction, googleLoginAction, loginAction } from "./actions";
 
 const DEMO_ROLES = [
@@ -34,31 +35,35 @@ export default async function LoginPage({
       <AuthShell title="Masuk ke KostTertib" intro="Lanjutkan mengelola kos Anda." error={e}>
         {ok && <p role="status">Kata sandi sudah diganti. Silakan masuk.</p>}
         <form action={loginAction} className="auth-fields">
-          <label>
-            Email
-            <input name="email" type="email" required autoComplete="username" />
-          </label>
-          <label>
-            Kata sandi
+          <IconField label="Email" icon={MailIcon}>
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="username"
+              placeholder="Masukkan email"
+            />
+          </IconField>
+          <IconField label="Kata sandi" icon={LockIcon}>
             <input name="password" type="password" required autoComplete="current-password" />
-          </label>
+          </IconField>
+          <div className="auth-row">
+            <Link href="/forgot">Lupa kata sandi?</Link>
+          </div>
           <button type="submit">Masuk</button>
         </form>
-        {googleClientId && (
-          <>
-            <p className="muted">atau</p>
+        <p className="auth-or">atau</p>
+        <div className="social">
+          {googleClientId ? (
             <GoogleSignIn clientId={googleClientId} signIn={googleLoginAction} />
-            <p className="muted">
-              Masuk dengan Google hanya untuk penghuni dan calon penghuni. Pemilik dan staf memakai
-              email dan kata sandi.
-            </p>
-          </>
-        )}
-        <p>
-          <Link href="/forgot">Lupa kata sandi?</Link>
-        </p>
-        <p>
-          <Link href="/register">Daftar sebagai pemilik kos baru</Link>
+          ) : (
+            env().GOOGLE_SIGNIN_ENABLED && <GoogleNotConfigured />
+          )}
+          <FacebookComingSoon />
+        </div>
+        <p className="muted">
+          Masuk dengan Google hanya untuk penghuni dan calon penghuni. Pemilik dan staf memakai
+          email dan kata sandi.
         </p>
         {env().DEMO_MODE && (
           <form action={demoLoginAction} className="card">
@@ -71,6 +76,9 @@ export default async function LoginPage({
             ))}
           </form>
         )}
+        <p className="auth-alt">
+          <Link href="/register">Daftar sebagai pemilik kos baru</Link>
+        </p>
       </AuthShell>
     </>
   );
