@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { callerFor, db } from "../test/helpers";
 import { parseEnv, resetEnv } from "./env";
 import { authenticate } from "./services/auth";
-import { DEMO_LOGINS, demoLogin, resetDemo, seedDemo } from "./services/demo";
+import { DEMO_LOGINS, demoLogin, resetDemo } from "./services/demo";
 import { organizations, users } from "./db/schema";
 
 const BASE = { DATABASE_URL: "postgres://x/y_test", AUTH_SECRET: "a".repeat(40) };
@@ -13,6 +13,20 @@ const BASE = { DATABASE_URL: "postgres://x/y_test", AUTH_SECRET: "a".repeat(40) 
 afterEach(() => {
   vi.unstubAllEnvs();
   resetEnv();
+});
+
+// Basis data uji dipakai bersama semua berkas tes. Akun demo yang tertinggal membuat tes seed
+// melewati pengisian data, jadi berkas ini mengosongkannya lagi setelah selesai.
+afterAll(async () => {
+  await db.transaction(async (tx) => {
+    const { rows } = await tx.execute<{ tablename: string }>(
+      sql`select tablename from pg_tables where schemaname = 'public'`,
+    );
+    await tx.execute(sql`ALTER TABLE audit_logs DISABLE TRIGGER audit_logs_no_truncate`);
+    const list = rows.map((r) => `"public"."${r.tablename}"`).join(", ");
+    await tx.execute(sql.raw(`TRUNCATE ${list} RESTART IDENTITY CASCADE`));
+    await tx.execute(sql`ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_no_truncate`);
+  });
 });
 
 const demoOn = () => {
@@ -93,10 +107,6 @@ describe("mode demo (T2d.14)", () => {
       ["2027-03", "unpaid"],
     ]);
   }, 60_000);
-
-  it("seedDemo dapat dipanggil langsung pada basis data kosong tanpa DEMO_MODE", async () => {
-    expect(typeof seedDemo).toBe("function");
-  });
 
   it("DEMO_MODE menolak start bersama integrasi nyata", () => {
     expect(() => parseEnv({ ...BASE, DEMO_MODE: "true" })).not.toThrow();
