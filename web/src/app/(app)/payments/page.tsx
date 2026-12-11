@@ -1,17 +1,24 @@
 import { can } from "@kosttertib/shared";
+import { VA_BANKS } from "@/server/integrations/midtrans";
 import { api } from "@/lib/session";
 import { Badge, Empty, ErrorBanner, rp } from "@/lib/ui";
 import { reviewPayment, submitPayment } from "../actions";
-import { createQris, simulateQris } from "./qris";
+import { createQris, createVa, simulateQris } from "./qris";
 
 const LABEL = { pending: "Menunggu", confirmed: "Terkonfirmasi", rejected: "Ditolak" } as const;
 
 export default async function PaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ e?: string; qris?: string; kode?: string }>;
+  searchParams: Promise<{
+    e?: string;
+    qris?: string;
+    kode?: string;
+    bank?: string;
+    until?: string;
+  }>;
 }) {
-  const { e, qris, kode } = await searchParams;
+  const { e, qris, kode, bank, until } = await searchParams;
   const { user, trpc } = await api();
   const payments = await trpc.payments.list();
   const unpaid = can(user.role, "payment.submit")
@@ -65,11 +72,17 @@ export default async function PaymentsPage({
       )}
       {simulation && qris && (
         <form action={simulateQris} className="card">
-          <h2>QRIS simulasi</h2>
+          <h2>{bank ? `Virtual account ${bank.toUpperCase()} simulasi` : "QRIS simulasi"}</h2>
           <p>Bukan kode pembayaran sungguhan. Tidak ada uang yang berpindah.</p>
           <p>
             <code>{kode}</code>
           </p>
+          {until && (
+            <p>
+              Berlaku sampai {new Date(until).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}{" "}
+              WIB
+            </p>
+          )}
           <input type="hidden" name="id" value={qris} />
           <button type="submit">Simulasikan pembayaran berhasil</button>
         </form>
@@ -87,6 +100,31 @@ export default async function PaymentsPage({
             </select>
           </label>
           <button type="submit">Buat kode QRIS</button>
+        </form>
+      )}
+      {simulation && unpaid.length > 0 && (
+        <form action={createVa} className="card grid">
+          <label>
+            Bayar dengan virtual account (simulasi)
+            <select name="invoiceId" required>
+              {unpaid.map(({ invoice: i, roomNumber }) => (
+                <option key={i.id} value={i.id}>
+                  {i.period} kamar {roomNumber}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Bank
+            <select name="bank">
+              {VA_BANKS.map((b) => (
+                <option key={b} value={b}>
+                  {b.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">Buat nomor VA</button>
         </form>
       )}
       {payments.length === 0 ? (

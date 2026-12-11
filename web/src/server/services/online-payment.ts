@@ -3,12 +3,18 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { invoices, paymentIntents } from "../db/schema";
 import { env } from "../env";
-import { getGateway, handleMidtransNotification, signNotification } from "../integrations/midtrans";
+import {
+  getGateway,
+  handleMidtransNotification,
+  signNotification,
+  type VaBank,
+} from "../integrations/midtrans";
 import { audit } from "../audit";
 import { confirmedSum } from "./invoicing";
 import { conflict, notFound } from "../trpc/helpers";
 
-const TTL_MS = 15 * 60_000;
+/** QRIS cepat basi; VA dibayar lewat transfer bank sehingga diberi sehari. */
+const TTL_MS = { qris: 15 * 60_000, va: 24 * 60 * 60_000 } as const;
 
 export type OnlineMode = "off" | "simulation" | "midtrans";
 
@@ -22,10 +28,12 @@ export function onlineMode(): OnlineMode {
 const simulationKey = () =>
   createHmac("sha256", env().AUTH_SECRET).update("payment-simulation").digest("hex");
 
-/** Membuat transaksi QRIS untuk sisa tagihan, atau mengembalikan yang masih berlaku. */
+export type IntentMethod = { method: "qris" } | { method: "va"; bank: VaBank };
+
+/** Membuat transaksi QRIS atau VA untuk sisa tagihan, atau mengembalikan yang masih berlaku. */
 export async function createIntent(
   db: Db,
-  input: { invoiceId: string; orgId: string; actorId: string },
+  input: { invoiceId: string; orgId: string; actorId: string } & IntentMethod,
 ) {
   const mode = onlineMode();
   if (mode === "off") conflict("Pembayaran online belum diaktifkan");
@@ -44,18 +52,34 @@ export async function createIntent(
       .from(paymentIntents)
       .where(and(eq(paymentIntents.invoiceId, inv.id), eq(paymentIntents.status, "pending")));
     if (open) {
-      if (open.provider === mode && open.amount === amount && open.expiresAt > new Date())
-        return open;
+      const same =
+        open.provider === mode &&
+        open.method === input.method &&
+        (input.method === "qris" || open.bank === input.bank);
+      if (same && open.amount === amount && open.expiresAt > new Date()) return open;
       await tx
         .update(paymentIntents)
         .set({ status: "expired" })
         .where(eq(paymentIntents.id, open.id));
     }
     const id = randomUUID();
+    const ttl = TTL_MS[input.method];
     const charge =
-      mode === "simulation"
-        ? { qrString: `SIMULASI-QRIS-${id}`, transactionId: `sim-${id}` }
-        : await getGateway().createQris({ orderId: id, amount });
+      input.method === "qris"
+        ? mode === "simulation"
+          ? { qrString: `SIMULASI-QRIS-${id}`, transactionId: `sim-${id}` }
+          : await getGateway().createQris({ orderId: id, amount })
+        : {
+            bank: input.bank,
+            ...(mode === "simulation"
+              ? { vaNumber: `SIMULASI-VA-${id.slice(0, 8)}`, transactionId: `sim-${id}` }
+              : await getGateway().createVirtualAccount({
+                  orderId: id,
+                  amount,
+                  bank: input.bank,
+                  expiryMinutes: ttl / 60_000,
+                })),
+          };
     const [intent] = await tx
       .insert(paymentIntents)
       .values({
@@ -65,7 +89,8 @@ export async function createIntent(
         provider: mode,
         amount,
         status: "pending",
-        expiresAt: new Date(Date.now() + TTL_MS),
+        method: input.method,
+        expiresAt: new Date(Date.now() + ttl),
         createdBy: input.actorId,
         ...charge,
       })
@@ -73,7 +98,7 @@ export async function createIntent(
     await audit(tx, {
       orgId: input.orgId,
       actorId: input.actorId,
-      action: "payment.qris_created",
+      action: input.method === "qris" ? "payment.qris_created" : "payment.va_created",
       entity: "payment_intent",
       entityId: id,
       after: intent,

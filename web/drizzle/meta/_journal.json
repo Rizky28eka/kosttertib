@@ -106,6 +106,13 @@
       "when": 1796762474422,
       "tag": "0014_notifikasi",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796958696117,
+      "tag": "0015_virtual_account",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,7 @@ import { confirmedSum, generateMonthlyInvoices, settle } from "../services/invoi
 import { managersOf, notify, residentOf } from "../services/notifications";
 import { assertOwnFile } from "../services/files";
 import { createIntent, onlineMode, simulateSettlement } from "../services/online-payment";
+import { VA_BANKS } from "../integrations/midtrans";
 import { badRequest, conflict, notFound, tenantIdOf } from "./helpers";
 
 export const invoicesRouter = router({
@@ -90,6 +91,20 @@ export const paymentsRouter = router({
         invoiceId: input.invoiceId,
         orgId: ctx.user.orgId,
         actorId: ctx.user.id,
+        method: "qris",
+      });
+    }),
+
+  createVa: permit("payment.submit")
+    .input(z.object({ invoiceId: z.string().uuid(), bank: z.enum(VA_BANKS) }))
+    .mutation(async ({ ctx, input }) => {
+      await assertInvoiceAccess(ctx, input.invoiceId);
+      return createIntent(ctx.db, {
+        invoiceId: input.invoiceId,
+        orgId: ctx.user.orgId,
+        actorId: ctx.user.id,
+        method: "va",
+        bank: input.bank,
       });
     }),
 

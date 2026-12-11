@@ -273,4 +273,48 @@ describe("webhook Midtrans (T4.2)", () => {
     });
     expect(auth).toBe(`Basic ${Buffer.from("SB-key:").toString("base64")}`);
   });
+  it("adaptor virtual account: muatan bank_transfer, nomor VA bank biasa dan Permata", async () => {
+    const fake = createFakeGateway();
+    expect(await fake.createVirtualAccount({ orderId: "o", amount: 5, bank: "bca" })).toEqual({
+      vaNumber: "FAKE-VA-bca-o",
+      transactionId: "fake-1",
+    });
+    let sent: Record<string, unknown> = {};
+    const gw = (body: unknown) =>
+      createMidtransGateway({
+        serverKey: "SB-key",
+        baseUrl: "http://sandbox",
+        retries: 0,
+        fetchFn: (async (url: string, init: RequestInit) => {
+          expect(url).toBe("http://sandbox/v2/charge");
+          sent = JSON.parse(init.body as string);
+          return new Response(JSON.stringify(body), { status: 200 });
+        }) as typeof fetch,
+      });
+    expect(
+      await gw({
+        transaction_id: "t2",
+        va_numbers: [{ bank: "bni", va_number: "9881234" }],
+      }).createVirtualAccount({ orderId: "o", amount: 7000, bank: "bni" }),
+    ).toEqual({ vaNumber: "9881234", transactionId: "t2" });
+    expect(sent).toMatchObject({
+      payment_type: "bank_transfer",
+      transaction_details: { order_id: "o", gross_amount: 7000 },
+      bank_transfer: { bank: "bni" },
+    });
+    expect(
+      await gw({ transaction_id: "t3", permata_va_number: "7700123" }).createVirtualAccount({
+        orderId: "o",
+        amount: 7000,
+        bank: "permata",
+      }),
+    ).toEqual({ vaNumber: "7700123", transactionId: "t3" });
+    // Jawaban tanpa nomor VA adalah galat, bukan transaksi kosong.
+    await expect(
+      gw({ transaction_id: "t4" }).createVirtualAccount({ orderId: "o", amount: 1, bank: "bca" }),
+    ).rejects.toThrow(/nomor VA/);
+    await expect(
+      disabledGateway.createVirtualAccount({ orderId: "o", amount: 1, bank: "bca" }),
+    ).rejects.toThrow();
+  });
 });

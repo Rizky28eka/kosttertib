@@ -127,12 +127,25 @@ export async function handleMidtransNotification(
 
 export type ChargeResult = { qrString: string; transactionId: string };
 
+export const VA_BANKS = ["bca", "bni", "bri", "permata", "cimb"] as const;
+export type VaBank = (typeof VA_BANKS)[number];
+export type VaChargeResult = { vaNumber: string; transactionId: string };
+
 export interface PaymentGatewayPort {
   createQris(input: { orderId: string; amount: number }): Promise<ChargeResult>;
+  createVirtualAccount(input: {
+    orderId: string;
+    amount: number;
+    bank: VaBank;
+    expiryMinutes?: number;
+  }): Promise<VaChargeResult>;
 }
 
 export const disabledGateway: PaymentGatewayPort = {
   createQris: async () => {
+    throw new Error("Pembayaran online dimatikan");
+  },
+  createVirtualAccount: async () => {
     throw new Error("Pembayaran online dimatikan");
   },
 };
@@ -145,6 +158,10 @@ export function createFakeGateway() {
       calls.push(i);
       return { qrString: `FAKE-QR-${i.orderId}`, transactionId: `fake-${calls.length}` };
     },
+    async createVirtualAccount(i) {
+      calls.push(i);
+      return { vaNumber: `FAKE-VA-${i.bank}-${i.orderId}`, transactionId: `fake-${calls.length}` };
+    },
   };
   return port;
 }
@@ -153,35 +170,54 @@ export function createFakeGateway() {
 export function createMidtransGateway(
   cfg: { serverKey: string; baseUrl: string; fetchFn?: FetchFn } & RetryOptions,
 ): PaymentGatewayPort {
+  async function charge(body: object) {
+    const res = await fetchWithRetry(
+      cfg.fetchFn ?? fetch,
+      `${cfg.baseUrl}/v2/charge`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Basic ${Buffer.from(`${cfg.serverKey}:`).toString("base64")}`,
+          "content-type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify(body),
+      },
+      cfg,
+    );
+    if (!res.ok) throw new Error(`Midtrans menolak (HTTP ${res.status})`);
+    return (await res.json()) as {
+      transaction_id: string;
+      qr_string?: string;
+      actions?: { name: string; url: string }[];
+      va_numbers?: { bank: string; va_number: string }[];
+      permata_va_number?: string;
+    };
+  }
   return {
     async createQris({ orderId, amount }) {
-      const res = await fetchWithRetry(
-        cfg.fetchFn ?? fetch,
-        `${cfg.baseUrl}/v2/charge`,
-        {
-          method: "POST",
-          headers: {
-            authorization: `Basic ${Buffer.from(`${cfg.serverKey}:`).toString("base64")}`,
-            "content-type": "application/json",
-            accept: "application/json",
-          },
-          body: JSON.stringify({
-            payment_type: "qris",
-            transaction_details: { order_id: orderId, gross_amount: amount },
-          }),
-        },
-        cfg,
-      );
-      if (!res.ok) throw new Error(`Midtrans menolak (HTTP ${res.status})`);
-      const b = (await res.json()) as {
-        actions?: { name: string; url: string }[];
-        qr_string?: string;
-        transaction_id: string;
-      };
+      const b = await charge({
+        payment_type: "qris",
+        transaction_details: { order_id: orderId, gross_amount: amount },
+      });
       return {
         qrString: b.qr_string ?? b.actions?.[0]?.url ?? "",
         transactionId: b.transaction_id,
       };
+    },
+    async createVirtualAccount({ orderId, amount, bank, expiryMinutes }) {
+      const b = await charge({
+        payment_type: "bank_transfer",
+        transaction_details: { order_id: orderId, gross_amount: amount },
+        bank_transfer: { bank },
+        ...(expiryMinutes
+          ? { custom_expiry: { expiry_duration: expiryMinutes, unit: "minute" } }
+          : {}),
+      });
+      // Permata menjawab di bidang tersendiri; bank lain lewat daftar va_numbers.
+      const vaNumber = b.permata_va_number ?? b.va_numbers?.[0]?.va_number;
+      if (!vaNumber) throw new Error("Midtrans tidak mengembalikan nomor VA");
+      return { vaNumber, transactionId: b.transaction_id };
     },
   };
 }
