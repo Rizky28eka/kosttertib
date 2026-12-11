@@ -262,6 +262,15 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Selesai bila: Tes metadata lulus, halaman tampil benar di lebar 360px dan desktop tanpa galat konsol, kontras teks memenuhi WCAG AA, dan pemilik menyetujui tampilannya.
   - Status (2026-12-08): dikerjakan, TIDAK dicentang sampai pemilik menyetujui tampilan. Desain menggabungkan 10 referensi pemilik tanpa meniru testimoni, ulasan, logo klien, atau angka pemakaian. Bukti: `web/src/app/seo.test.ts` (6); Chrome headless pada build produksi lokal, terang dan gelap, 360px dan 1280px: tanpa gulir samping, semua foto termuat, pemeriksaan kontras tanpa temuan, tanpa galat konsol. Pemeriksaan kontras tidak menilai teks di atas foto hero. Foto dimuat dari images.unsplash.com. Belum: dirilis ke produksi, Lighthouse, dan pendaftaran di Google Search Console.
 
+- [ ] **T2d.13 Masuk dengan Google di web** (permintaan pemilik 2026-12-11; Facebook ditunda)
+  - Hasil: Tombol "Masuk dengan Google" di `/login` memakai Google Identity Services; ID token dikirim ke server action yang memanggil `socialSignIn` yang sama dengan mobile (verifikasi tanda tangan, `aud`, `nonce`, tautan akun aman), lalu menyetel cookie sesi. Tombol hanya tampil bila `GOOGLE_SIGNIN_ENABLED` dan ID klien ada.
+  - Aturan: kebijakan T3.1c tidak berubah. Pemilik, pengelola, dan teknisi tidak bisa masuk lewat Google (tetap email dan kata sandi); akun baru hanya sebagai calon penghuni dengan kode kos. Facebook tidak dibuat dan tidak ada tombolnya.
+  - Selesai bila: Tes komponen tombol (mati, muat skrip, nonce, panggilan balik) dan tes server action lulus dengan adaptor tiruan; masuk sungguhan dicoba dengan ID klien Google milik pemilik (bila belum, tandai belum terbukti).
+- [ ] **T2d.14 Mode demo dengan reset data tiap 24 jam, tanpa cadangan** (permintaan pemilik 2026-12-11)
+  - Hasil: `DEMO_MODE=true` menampilkan "Coba demo" di `/login` (masuk sebagai pemilik, pengelola, teknisi, atau penghuni demo tanpa kata sandi), spanduk "data direset tiap hari pukul 03.00 WIB", dan job worker yang mengosongkan semua tabel aplikasi, menghapus unggahan, lalu mengisi ulang data demo fiktif. Data tidak dicadangkan.
+  - Aturan: satu pemesan per instalasi, jadi reset berlaku untuk seluruh instalasi demo, bukan per pengguna (per pengguna berarti multi-tenant dan dilarang). Instalasi demo adalah instalasi terpisah dengan basis datanya sendiri; `DEMO_MODE` tidak boleh dinyalakan pada instalasi berisi data sungguhan. Masuk demo dan reset menolak bekerja bila `DEMO_MODE` mati. `DEMO_MODE` menolak start bersama `MIDTRANS_ENABLED` atau `WHATSAPP_ENABLED`. Tanggal data demo dihitung dari hari ini agar tidak basi.
+  - Selesai bila: Tes reset (data pengguna hilang, data demo kembali, unggahan terhapus, menolak saat mati), tes masuk demo (hanya akun demo, menolak saat mati), dan tes env lulus.
+
 ## Fase 3: aplikasi mobile (React Native (Expo))
 
 - [ ] **T3.1 Kerangka aplikasi**
