@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { emailSchema } from "@kosttertib/shared";
 import { getDb } from "@/server/db/client";
 import { ACCESS_COOKIE } from "@/server/context";
-import { login, logout } from "@/server/services/auth";
+import { login, logout, socialSignIn } from "@/server/services/auth";
+import { getSocialVerifier } from "@/server/integrations/social";
 import { DEMO_LOGINS, demoLogin, type DemoRole } from "@/server/services/demo";
 import { clearSessionCookies, setSessionCookies } from "@/lib/session";
 import { errMsg, str } from "@/lib/actions-util";
@@ -38,6 +39,30 @@ export async function demoLoginAction(fd: FormData) {
     await setSessionCookies(await demoLogin(getDb(), role as DemoRole));
   } catch (e) {
     redirect(`/login?e=${encodeURIComponent(errMsg(e) ?? "Mode demo tidak tersedia")}`);
+  }
+  redirect("/dashboard");
+}
+
+/**
+ * Masuk dengan Google dari web. Hanya ID token yang dipercaya setelah diverifikasi server; kebijakan
+ * peran (staf ditolak) dan penautan akun ada di socialSignIn dan sama dengan mobile.
+ */
+export async function googleLoginAction(input: {
+  idToken: string;
+  nonce: string;
+  orgSlug?: string;
+}): Promise<{ error: string } | void> {
+  if (!(await allowAuthAttempt("login"))) return { error: TOO_MANY };
+  try {
+    const { tokens } = await socialSignIn(getDb(), getSocialVerifier(), {
+      provider: "google",
+      idToken: String(input?.idToken ?? ""),
+      nonce: String(input?.nonce ?? ""),
+      orgSlug: input?.orgSlug ? String(input.orgSlug).trim().toLowerCase() : undefined,
+    });
+    await setSessionCookies(tokens);
+  } catch (e) {
+    return { error: errMsg(e) ?? "Masuk dengan Google gagal. Coba lagi." };
   }
   redirect("/dashboard");
 }
