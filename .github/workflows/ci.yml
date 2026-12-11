@@ -36,3 +36,16 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/kosttertib_test
           AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+
+  # Hanya setelah semua pemeriksaan lulus: geser cabang `release`, yang ditarik dan ditayangkan VPS.
+  release:
+    needs: [check]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git push origin HEAD:refs/heads/release
