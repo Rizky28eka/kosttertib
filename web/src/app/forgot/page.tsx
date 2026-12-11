@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthShell } from "@/components/AuthShell";
+import { AuthShell, IconField, MailIcon } from "@/components/AuthShell";
 import { getMailer } from "@/server/mailer";
 import { forgotAction } from "./actions";
 
@@ -31,10 +31,15 @@ export default async function ForgotPage({
         </p>
       ) : (
         <form action={forgotAction} className="auth-fields">
-          <label>
-            Email
-            <input name="email" type="email" required autoComplete="username" />
-          </label>
+          <IconField label="Email" icon={MailIcon}>
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="username"
+              placeholder="Masukkan email"
+            />
+          </IconField>
           <button type="submit">Kirim tautan</button>
         </form>
       )}

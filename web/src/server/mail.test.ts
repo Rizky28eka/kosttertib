@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createServer, type Server } from "node:net";
 import type { AddressInfo } from "node:net";
 import { eq } from "drizzle-orm";
@@ -97,6 +97,23 @@ describe("atur ulang kata sandi lewat email", () => {
     await expect(
       callerFor(null).auth.requestPasswordReset({ email: w.owner.email }),
     ).resolves.toEqual({ ok: true });
+  });
+
+  it("mode pengembangan tanpa SMTP: email aktif, dicetak ke terminal, tautan ke localhost", async () => {
+    const base = { DATABASE_URL: "postgres://x/y", AUTH_SECRET: "a".repeat(32) };
+    const dev = mailerFromEnv(parseEnv(base), true);
+    expect(dev.enabled).toBe(true);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await dev.send("a@contoh.test", "Judul", "http://localhost:3000/reset#token=abc");
+    expect(log.mock.calls[0]![0]).toContain("http://localhost:3000/reset#token=abc");
+    log.mockRestore();
+    // Produksi dan pengujian tidak pernah mencetak isi email.
+    expect(mailerFromEnv(parseEnv(base), false).enabled).toBe(false);
+    expect(parseEnv({ ...base, NODE_ENV: "development" }).APP_URL).toBe("http://localhost:3000");
+    expect(parseEnv({ ...base, NODE_ENV: "production" }).APP_URL).toMatch(/^https:/);
+    expect(
+      parseEnv({ ...base, NODE_ENV: "development", APP_URL: "https://x.contoh.test" }).APP_URL,
+    ).toBe("https://x.contoh.test");
   });
 
   it("tanpa konfigurasi SMTP, email dinyatakan belum aktif", () => {

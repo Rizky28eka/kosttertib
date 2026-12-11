@@ -56,12 +56,12 @@ const schema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().optional(),
   /** Alamat publik untuk tautan di email. */
-  APP_URL: z.string().url().default("https://kosttertib.hellobolo.id"),
+  APP_URL: z.string().url().optional(),
   UPLOAD_DIR: z.string().default("uploads"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 
-export type Env = z.infer<typeof schema>;
+export type Env = z.infer<typeof schema> & { APP_URL: string };
 
 /** Memuat dan memvalidasi variabel lingkungan; melempar galat jelas bila ada yang kurang. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
@@ -91,7 +91,13 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
       `Konfigurasi tidak valid. Periksa .env (lihat .env.example):\n${lines.join("\n")}`,
     );
   }
-  return result.data;
+  // Tautan di email: di pengembangan menunjuk mesin ini, selain itu situs publik.
+  const APP_URL =
+    result.data.APP_URL ??
+    (result.data.NODE_ENV === "development"
+      ? "http://localhost:3000"
+      : "https://kosttertib.hellobolo.id");
+  return { ...result.data, APP_URL };
 }
 
 let cached: Env | undefined;

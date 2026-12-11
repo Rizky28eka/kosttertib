@@ -42,7 +42,23 @@ export function createSmtpMailer(o: {
   };
 }
 
-export const mailerFromEnv = (e: Env): Mailer =>
+/**
+ * Hanya untuk `next dev` tanpa SMTP: isi email (termasuk tautan atur ulang) dicetak ke terminal supaya
+ * alurnya bisa dicoba. Tidak pernah dipakai di produksi.
+ */
+export const devMailer: Mailer = {
+  enabled: true,
+  async send(to, subject, text) {
+    console.log(
+      `\n===== email (tidak dikirim) =====\nKepada: ${to}\nJudul: ${subject}\n\n${text}\n`,
+    );
+  },
+};
+
+export const mailerFromEnv = (
+  e: Env,
+  development = process.env.NODE_ENV === "development",
+): Mailer =>
   e.SMTP_HOST
     ? createSmtpMailer({
         host: e.SMTP_HOST,
@@ -51,7 +67,9 @@ export const mailerFromEnv = (e: Env): Mailer =>
         password: e.SMTP_PASSWORD,
         from: e.MAIL_FROM!,
       })
-    : consoleMailer;
+    : development
+      ? devMailer
+      : consoleMailer;
 
 let current: Mailer | undefined;
 export const getMailer = () => (current ??= mailerFromEnv(env()));
