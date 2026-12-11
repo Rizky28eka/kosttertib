@@ -1,7 +1,17 @@
 import { can } from "@kosttertib/shared";
 import { api } from "@/lib/session";
-import { Badge, Empty, ErrorBanner } from "@/lib/ui";
 import { createAnnouncement, deleteAnnouncement } from "../actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmForm } from "@/components/app/confirm-form";
+import { EmptyState, ErrorNotice, StatusBadge } from "@/components/app/feedback";
+import { Field } from "@/components/app/field";
+import { FormDialog } from "@/components/app/form-dialog";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Page, PageHeader } from "@/components/app/page-header";
+import { Textarea } from "@/components/ui/textarea";
 
 export default async function AnnouncementsPage({
   searchParams,
@@ -13,52 +23,76 @@ export default async function AnnouncementsPage({
   const items = await trpc.announcements.list();
   const manage = can(user.role, "announcement.manage");
   return (
-    <>
-      <h1>Pengumuman dan aturan kos</h1>
-      <ErrorBanner message={e} />
-      {manage && (
-        <form action={createAnnouncement} className="card grid">
-          <label>
-            Jenis
-            <select name="kind">
-              <option value="announcement">Pengumuman</option>
-              <option value="rule">Aturan kos</option>
-            </select>
-          </label>
-          <label>
-            Judul
-            <input name="title" required minLength={3} />
-          </label>
-          <label>
-            Isi
-            <textarea name="body" required rows={3} />
-          </label>
-          <label>
-            <span>Sematkan</span>
-            <input name="pinned" type="checkbox" />
-          </label>
-          <button type="submit">Terbitkan</button>
-        </form>
-      )}
+    <Page>
+      <PageHeader
+        title="Pengumuman dan aturan kos"
+        description="Informasi untuk semua penghuni."
+        actions={
+          <>
+            {manage && (
+              <FormDialog
+                trigger="Terbitkan pengumuman"
+                title="Terbitkan pengumuman"
+                description="Tampil di dasbor semua penghuni."
+              >
+                <form action={createAnnouncement} className="grid gap-4">
+                  <Field>
+                    Jenis
+                    <NativeSelect name="kind">
+                      <NativeSelectOption value="announcement">Pengumuman</NativeSelectOption>
+                      <NativeSelectOption value="rule">Aturan kos</NativeSelectOption>
+                    </NativeSelect>
+                  </Field>
+                  <Field>
+                    Judul
+                    <Input name="title" required minLength={3} />
+                  </Field>
+                  <Field>
+                    Isi
+                    <Textarea name="body" required rows={3} />
+                  </Field>
+                  <Field className="flex items-center gap-2 font-normal">
+                    <Checkbox name="pinned" />
+                    Sematkan di bagian atas
+                  </Field>
+                  <Button type="submit">Terbitkan</Button>
+                </form>
+              </FormDialog>
+            )}
+          </>
+        }
+      />
+      <ErrorNotice message={e} />
+
       {items.length === 0 ? (
-        <Empty>Belum ada pengumuman.</Empty>
+        <EmptyState>Belum ada pengumuman.</EmptyState>
       ) : (
         items.map((a) => (
-          <article className="card" key={a.id}>
-            <strong>{a.title}</strong> <Badge>{a.kind === "rule" ? "Aturan" : "Pengumuman"}</Badge>{" "}
-            {a.pinned && <Badge tone="ok">Disematkan</Badge>}
-            <p style={{ whiteSpace: "pre-wrap" }}>{a.body}</p>
-            {manage && (
-              <form action={deleteAnnouncement}>
-                <input type="hidden" name="id" value={a.id} />
-                <button className="secondary" type="submit">
-                  Hapus
-                </button>
-              </form>
-            )}
-          </article>
+          <Card key={a.id}>
+            <CardHeader>
+              <CardTitle className="flex flex-wrap items-center gap-2">
+                {a.title}
+                <StatusBadge>{a.kind === "rule" ? "Aturan" : "Pengumuman"}</StatusBadge>
+                {a.pinned && <StatusBadge tone="ok">Disematkan</StatusBadge>}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <p className="m-0 text-sm whitespace-pre-wrap">{a.body}</p>
+              {manage && (
+                <div>
+                  <ConfirmForm
+                    action={deleteAnnouncement}
+                    fields={{ id: a.id }}
+                    trigger="Hapus"
+                    title="Hapus pengumuman ini?"
+                    description="Pengumuman akan hilang dari semua penghuni. Tindakan ini tidak bisa dibatalkan."
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
         ))
       )}
-    </>
+    </Page>
   );
 }

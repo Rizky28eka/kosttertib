@@ -6,8 +6,24 @@ import {
   TICKET_TRANSITIONS,
 } from "@kosttertib/shared";
 import { api } from "@/lib/session";
-import { Badge, Empty, ErrorBanner } from "@/lib/ui";
 import { assignTicket, createTicket, setTicketStatus } from "../actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, ErrorNotice, StatusBadge } from "@/components/app/feedback";
+import { Field } from "@/components/app/field";
+import { FormDialog } from "@/components/app/form-dialog";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Page, PageHeader } from "@/components/app/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 
 export default async function TicketsPage({
   searchParams,
@@ -22,118 +38,143 @@ export default async function TicketsPage({
     ? (await trpc.staff.list().catch(() => [])).filter((s) => s.role === "technician" && s.active)
     : [];
   return (
-    <>
-      <h1>Tiket keluhan dan perawatan</h1>
-      <ErrorBanner message={e} />
-      {can(user.role, "ticket.create") && (
-        <form action={createTicket} className="card grid" encType="multipart/form-data">
-          <label>
-            Judul
-            <input name="title" required minLength={3} maxLength={160} />
-          </label>
-          <label>
-            Kategori
-            <select name="category">
-              {TICKET_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {TICKET_CATEGORY_LABEL[c]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Uraian
-            <textarea name="description" maxLength={2000} rows={2} />
-          </label>
-          <label>
-            Foto (opsional)
-            <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
-          </label>
-          <button type="submit">Kirim keluhan</button>
-        </form>
-      )}
+    <Page>
+      <PageHeader
+        title="Tiket keluhan dan perawatan"
+        description="Keluhan penghuni dan pekerjaan perawatan."
+        actions={
+          <>
+            {can(user.role, "ticket.create") && (
+              <FormDialog
+                trigger="Buat tiket"
+                title="Kirim keluhan"
+                description="Jelaskan masalahnya; foto membantu teknisi."
+              >
+                <form action={createTicket} className="grid gap-4" encType="multipart/form-data">
+                  <Field>
+                    Judul
+                    <Input name="title" required minLength={3} maxLength={160} />
+                  </Field>
+                  <Field>
+                    Kategori
+                    <NativeSelect name="category">
+                      {TICKET_CATEGORIES.map((c) => (
+                        <NativeSelectOption key={c} value={c}>
+                          {TICKET_CATEGORY_LABEL[c]}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </Field>
+                  <Field>
+                    Uraian
+                    <Textarea name="description" maxLength={2000} rows={2} />
+                  </Field>
+                  <Field>
+                    Foto (opsional)
+                    <Input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
+                  </Field>
+                  <Button type="submit">Kirim keluhan</Button>
+                </form>
+              </FormDialog>
+            )}
+          </>
+        }
+      />
+      <ErrorNotice message={e} />
+
       {tickets.length === 0 ? (
-        <Empty>Belum ada tiket.</Empty>
+        <EmptyState>Belum ada tiket.</EmptyState>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Judul</th>
-                <th>Kategori</th>
-                <th>Status</th>
-                <th>Foto</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tickets.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <strong>{t.title}</strong>
-                    <div className="muted">{t.description}</div>
-                  </td>
-                  <td>{TICKET_CATEGORY_LABEL[t.category]}</td>
-                  <td>
-                    <Badge
-                      tone={t.status === "done" ? "ok" : t.status === "in_progress" ? "warn" : ""}
-                    >
-                      {TICKET_STATUS_LABEL[t.status]}
-                    </Badge>
-                    {t.assignedTo ? "" : <div className="muted">belum ditugaskan</div>}
-                  </td>
-                  <td>
-                    {t.photoFileId ? (
-                      <a href={`/api/files/${t.photoFileId}`} target="_blank" rel="noreferrer">
-                        Lihat
-                      </a>
-                    ) : (
-                      "-"
-                    )}
-                  </td>
-                  <td>
-                    <div className="row-actions">
-                      {assign && techs.length > 0 && t.status !== "done" && (
-                        <form action={assignTicket} className="row-actions">
-                          <input type="hidden" name="id" value={t.id} />
-                          <select
-                            name="technicianId"
-                            aria-label="Teknisi"
-                            defaultValue={t.assignedTo ?? ""}
-                          >
-                            {techs.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name}
-                              </option>
-                            ))}
-                          </select>
-                          <button className="secondary" type="submit">
-                            Tugaskan
-                          </button>
-                        </form>
+        <Card className="py-2">
+          <CardContent className="px-2">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Judul</TableHead>
+                  <TableHead>Kategori</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Foto</TableHead>
+                  <TableHead>Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {tickets.map((t) => (
+                  <TableRow key={t.id}>
+                    <TableCell className="max-w-sm min-w-48 whitespace-normal">
+                      <strong>{t.title}</strong>
+                      <div className="text-sm text-muted-foreground">{t.description}</div>
+                    </TableCell>
+                    <TableCell>{TICKET_CATEGORY_LABEL[t.category]}</TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        tone={t.status === "done" ? "ok" : t.status === "in_progress" ? "warn" : ""}
+                      >
+                        {TICKET_STATUS_LABEL[t.status]}
+                      </StatusBadge>
+                      {t.assignedTo ? (
+                        ""
+                      ) : (
+                        <div className="text-sm text-muted-foreground">belum ditugaskan</div>
                       )}
-                      {can(user.role, "ticket.updateStatus") &&
-                        TICKET_TRANSITIONS[t.status].map((s) => (
-                          <form action={setTicketStatus} key={s}>
+                    </TableCell>
+                    <TableCell>
+                      {t.photoFileId ? (
+                        <a
+                          href={`/api/files/${t.photoFileId}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary underline underline-offset-4"
+                        >
+                          Lihat
+                        </a>
+                      ) : (
+                        "-"
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {assign && techs.length > 0 && t.status !== "done" && (
+                          <form action={assignTicket} className="flex min-w-72 items-center gap-2">
                             <input type="hidden" name="id" value={t.id} />
-                            <input type="hidden" name="status" value={s} />
-                            <button type="submit">
-                              {s === "in_progress"
-                                ? "Kerjakan"
-                                : s === "done"
-                                  ? "Selesai"
-                                  : "Buka lagi"}
-                            </button>
+                            <NativeSelect
+                              name="technicianId"
+                              aria-label="Teknisi"
+                              defaultValue={t.assignedTo ?? ""}
+                            >
+                              {techs.map((s) => (
+                                <NativeSelectOption key={s.id} value={s.id}>
+                                  {s.name}
+                                </NativeSelectOption>
+                              ))}
+                            </NativeSelect>
+                            <Button variant="outline" size="sm" type="submit">
+                              Tugaskan
+                            </Button>
                           </form>
-                        ))}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                        )}
+                        {can(user.role, "ticket.updateStatus") &&
+                          TICKET_TRANSITIONS[t.status].map((s) => (
+                            <form action={setTicketStatus} key={s}>
+                              <input type="hidden" name="id" value={t.id} />
+                              <input type="hidden" name="status" value={s} />
+                              <Button type="submit" size="sm">
+                                {s === "in_progress"
+                                  ? "Kerjakan"
+                                  : s === "done"
+                                    ? "Selesai"
+                                    : "Buka lagi"}
+                              </Button>
+                            </form>
+                          ))}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
-    </>
+    </Page>
   );
 }

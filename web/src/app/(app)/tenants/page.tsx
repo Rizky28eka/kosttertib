@@ -1,7 +1,21 @@
 import { can } from "@kosttertib/shared";
 import { api } from "@/lib/session";
-import { Empty, ErrorBanner } from "@/lib/ui";
 import { createTenant } from "../actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, ErrorNotice } from "@/components/app/feedback";
+import { Field } from "@/components/app/field";
+import { FormDialog } from "@/components/app/form-dialog";
+import { Input } from "@/components/ui/input";
+import { Page, PageHeader } from "@/components/app/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export default async function TenantsPage({
   searchParams,
@@ -12,54 +26,74 @@ export default async function TenantsPage({
   const { user, trpc } = await api();
   const tenants = await trpc.tenants.list();
   return (
-    <>
-      <h1>Penghuni</h1>
-      <ErrorBanner message={e} />
-      {can(user.role, "tenant.manage") && (
-        <form action={createTenant} className="card grid">
-          <label>
-            Nama
-            <input name="name" required minLength={2} />
-          </label>
-          <label>
-            Telepon
-            <input name="phone" />
-          </label>
-          <label>
-            Email akun (opsional)
-            <input name="email" type="email" />
-          </label>
-          <label>
-            Kata sandi awal
-            <input name="password" type="password" minLength={8} autoComplete="new-password" />
-          </label>
-          <button type="submit">Tambah penghuni</button>
-        </form>
-      )}
+    <Page>
+      <PageHeader
+        title="Penghuni"
+        actions={
+          <>
+            {can(user.role, "tenant.manage") && (
+              <FormDialog
+                trigger="Tambah penghuni"
+                title="Tambah penghuni"
+                description="Data penghuni. Akun masuk bersifat opsional."
+              >
+                <form action={createTenant} className="grid gap-4">
+                  <Field>
+                    Nama
+                    <Input name="name" required minLength={2} />
+                  </Field>
+                  <Field>
+                    Telepon
+                    <Input name="phone" />
+                  </Field>
+                  <Field>
+                    Email akun (opsional)
+                    <Input name="email" type="email" />
+                  </Field>
+                  <Field>
+                    Kata sandi awal
+                    <Input
+                      name="password"
+                      type="password"
+                      minLength={8}
+                      autoComplete="new-password"
+                    />
+                  </Field>
+                  <Button type="submit">Tambah penghuni</Button>
+                </form>
+              </FormDialog>
+            )}
+          </>
+        }
+      />
+      <ErrorNotice message={e} />
+
       {tenants.length === 0 ? (
-        <Empty>Belum ada penghuni.</Empty>
+        <EmptyState>Belum ada penghuni.</EmptyState>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Nama</th>
-                <th>Telepon</th>
-                <th>Akun masuk</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tenants.map((t) => (
-                <tr key={t.id}>
-                  <td>{t.name}</td>
-                  <td>{t.phone || "-"}</td>
-                  <td>{t.userId ? "Ada" : "Tidak ada"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Card className="py-2">
+          <CardContent className="px-2">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nama</TableHead>
+                  <TableHead>Telepon</TableHead>
+                  <TableHead>Akun masuk</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {tenants.map((t) => (
+                  <TableRow key={t.id}>
+                    <TableCell>{t.name}</TableCell>
+                    <TableCell>{t.phone || "-"}</TableCell>
+                    <TableCell>{t.userId ? "Ada" : "Tidak ada"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
-    </>
+    </Page>
   );
 }

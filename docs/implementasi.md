@@ -12,18 +12,18 @@ Rencana ini ditulis agar bisa dikerjakan **secara manual** atau oleh **agen lain
 
 ## Struktur folder
 
-| Folder | Isi |
-|---|---|
-| `web/` | Next.js + tRPC: web dan server |
-| `mobile/` | Expo: aplikasi penghuni dan pengelola |
-| `packages/shared/` | Tipe dan validasi bersama |
-| `docs/` | Dokumen rancangan dan rencana ini |
+| Folder             | Isi                                   |
+| ------------------ | ------------------------------------- |
+| `web/`             | Next.js + tRPC: web dan server        |
+| `mobile/`          | Expo: aplikasi penghuni dan pengelola |
+| `packages/shared/` | Tipe dan validasi bersama             |
+| `docs/`            | Dokumen rancangan dan rencana ini     |
 
 ## Perintah baku (sesuaikan bila berbeda)
 
-| Teknologi | Pasang dan jalankan | Uji |
-|---|---|---|
-| Next.js | `pnpm install && pnpm dev` | `pnpm test && pnpm build` |
+| Teknologi           | Pasang dan jalankan              | Uji                             |
+| ------------------- | -------------------------------- | ------------------------------- |
+| Next.js             | `pnpm install && pnpm dev`       | `pnpm test && pnpm build`       |
 | Expo / React Native | `pnpm install && npx expo start` | `pnpm test && npx tsc --noEmit` |
 
 ## Definisi selesai (berlaku untuk setiap tugas)
@@ -266,12 +266,18 @@ Komponen bersama yang dibuat sekali lalu dipakai fitur lain.
   - Hasil: Tombol "Masuk dengan Google" di `/login` memakai Google Identity Services; ID token dikirim ke server action yang memanggil `socialSignIn` yang sama dengan mobile (verifikasi tanda tangan, `aud`, `nonce`, tautan akun aman), lalu menyetel cookie sesi. Tombol hanya tampil bila `GOOGLE_SIGNIN_ENABLED` dan ID klien ada.
   - Aturan: kebijakan T3.1c tidak berubah. Pemilik, pengelola, dan teknisi tidak bisa masuk lewat Google (tetap email dan kata sandi); akun baru hanya sebagai calon penghuni dengan kode kos. Facebook tidak dibuat dan tidak ada tombolnya.
   - Selesai bila: Tes komponen tombol (mati, muat skrip, nonce, panggilan balik) dan tes server action lulus dengan adaptor tiruan; masuk sungguhan dicoba dengan ID klien Google milik pemilik (bila belum, tandai belum terbukti).
-  - Status (2026-12-11): dikerjakan, TIDAK dicentang karena belum dicoba dengan ID klien Google sungguhan. Bukti: `web/src/components/GoogleSignIn.test.tsx` (4: ID klien dan nonce acak 32 heks, token dan nonce yang sama dikirim ke server bersama kode kos, galat server tampil, tanpa token tidak memanggil server, skrip gagal dimuat mengarahkan ke email dan kata sandi) dan `web/src/app/login/actions.test.ts` (4, adaptor tiruan berkunci lokal: penghuni masuk dan cookie disetel; pemilik dan pengelola ditolak tanpa cookie; token, nonce, dan input salah menjadi galat umum; dibatasi laju; akun baru butuh kode kos yang benar). `pnpm check`, `pnpm test` (web 430), `pnpm build` lulus. Aksi `googleLoginAction` memakai `socialSignIn` yang sama dengan mobile. Tombol hanya tampil bila `GOOGLE_SIGNIN_ENABLED=true` dan `GOOGLE_CLIENT_IDS` terisi; butuh ID klien jenis "Web" dengan asal JavaScript yang sah di Google Cloud. Belum terbukti: masuk dengan Google sungguhan, tampilan tombol di peramban, dan adaptor JWKS nyata ke Google. Facebook sengaja belum dibuat dan tidak ada tombolnya.
+  - Status (2026-12-11): dikerjakan, TIDAK dicentang karena belum dicoba dengan ID klien Google sungguhan. Bukti: `web/src/components/GoogleSignIn.test.tsx` (4: ID klien dan nonce acak 32 heks, token dan nonce yang sama dikirim ke server bersama kode kos, galat server tampil, tanpa token tidak memanggil server, skrip gagal dimuat mengarahkan ke email dan kata sandi) dan `web/src/app/login/actions.test.ts` (4, adaptor tiruan berkunci lokal: penghuni masuk dan cookie disetel; pemilik dan pengelola ditolak tanpa cookie; token, nonce, dan input salah menjadi galat umum; dibatasi laju; akun baru butuh kode kos yang benar). `pnpm check`, `pnpm test` (web 430), `pnpm build` lulus. Aksi `googleLoginAction` memakai `socialSignIn` yang sama dengan mobile. Tombol hanya tampil bila `GOOGLE_SIGNIN_ENABLED=true` dan `GOOGLE_CLIENT_IDS` terisi; butuh ID klien jenis "Web" dengan asal JavaScript yang sah di Google Cloud. Belum terbukti: masuk dengan Google sungguhan, tampilan tombol di peramban, dan adaptor JWKS nyata ke Google. Facebook: tombolnya tampil di `/login` tetapi belum berfungsi; diklik, ia hanya menampilkan "sedang dikembangkan, hadir di versi 2" (`SocialButtons.test.tsx`). Bila `GOOGLE_SIGNIN_ENABLED=true` tetapi `GOOGLE_CLIENT_IDS` kosong, tombol Google tampil dengan pesan "ID klien belum diisi" saat diklik.
 - [ ] **T2d.14 Mode demo dengan reset data tiap 24 jam, tanpa cadangan** (permintaan pemilik 2026-12-11)
   - Hasil: `DEMO_MODE=true` menampilkan "Coba demo" di `/login` (masuk sebagai pemilik, pengelola, teknisi, atau penghuni demo tanpa kata sandi), spanduk "data direset tiap hari pukul 03.00 WIB", dan job worker yang mengosongkan semua tabel aplikasi, menghapus unggahan, lalu mengisi ulang data demo fiktif. Data tidak dicadangkan.
   - Aturan: satu pemesan per instalasi, jadi reset berlaku untuk seluruh instalasi demo, bukan per pengguna (per pengguna berarti multi-tenant dan dilarang). Instalasi demo adalah instalasi terpisah dengan basis datanya sendiri; `DEMO_MODE` tidak boleh dinyalakan pada instalasi berisi data sungguhan. Masuk demo dan reset menolak bekerja bila `DEMO_MODE` mati. `DEMO_MODE` menolak start bersama `MIDTRANS_ENABLED` atau `WHATSAPP_ENABLED`. Tanggal data demo dihitung dari hari ini agar tidak basi.
   - Selesai bila: Tes reset (data pengguna hilang, data demo kembali, unggahan terhapus, menolak saat mati), tes masuk demo (hanya akun demo, menolak saat mati), dan tes env lulus.
   - Status (2026-12-11): dikerjakan, TIDAK dicentang karena belum dicoba di peramban dan belum dijalankan sebagai instalasi demo sungguhan di VPS. Bukti: `web/src/server/demo.test.ts` (6): masuk demo dan reset menolak bila `DEMO_MODE` mati; masuk demo hanya untuk empat akun demo; reset mengosongkan seluruh basis data (termasuk organisasi lain), menghapus folder unggahan berberkas uuid (folder lain dibiarkan), memulihkan data demo, dan pelindung append-only `audit_logs` menyala lagi; tanggal data demo mengikuti hari ini; `DEMO_MODE` ditolak bersama `MIDTRANS_ENABLED`/`WHATSAPP_ENABLED`. `pnpm check`, `pnpm test` (web 430), dan `pnpm build` lulus. Reset memakai satu transaksi; pemicu `audit_logs_no_truncate` dimatikan hanya di dalamnya. Job `reset-demo` (pg-boss, `0 3 * * *` WIB) hanya dijadwalkan bila `DEMO_MODE`, dan belum pernah dijalankan oleh worker sungguhan. Seed kini fungsi `seedDemo` dengan tanggal relatif (sebelumnya tetap sampai 2026-12-31). Batas: sesi pengunjung ikut terhapus saat reset; pengunjung bisa mengubah atau menghapus data demo selama 24 jam; satu instalasi demo untuk semua pengunjung, bukan data per pengunjung.
+
+- [ ] **T2d.15 Seluruh dashboard memakai komponen shadcn/ui** (permintaan pemilik 2026-12-11)
+  - Hasil: Semua halaman `(app)` dan komponen kliennya memakai komponen shadcn/ui dan token desain yang sama, tanpa kelas CSS lama. Halaman publik tidak berubah.
+  - Aturan: logika bisnis, aksi server, dan izin tidak berubah; dependensi baru dicatat di `docs/stack.md`.
+  - Selesai bila: `pnpm check`, `pnpm test`, `pnpm build` lulus, halaman diperiksa di peramban pada 360 sampai 1440 px terang dan gelap, dan alur utama punya tes yang bisa diulang.
+  - Status (2026-12-11): migrasi selesai dan diperiksa di Chrome; TIDAK dicentang karena skrip uji peramban belum ada di repositori. Rincian per route, hasil, dan yang belum: [migrasi-shadcn.md](migrasi-shadcn.md).
 
 ## Fase 3: aplikasi mobile (React Native (Expo))
 
@@ -421,6 +427,7 @@ Semua fitur AI lewat satu modul (`ai/`) dan mengikuti [ai.md](ai.md): keluaran d
 - **Pasal kontrak** (`web/src/server/services/contract-document.ts`) perlu ditinjau orang yang paham hukum sewa sebelum dipakai dengan penyewa sungguhan; terutama potongan deposit sepihak, uang muka hangus, dan pengakhiran karena tunggakan.
 - **Uang muka dibatalkan pihak kos.** Keputusan pemilik: batal setelah dibayar berarti hangus. Diterapkan untuk pembatalan oleh calon; bila pengelola yang membatalkan, ditandai wajib dikembalikan. Konfirmasi bila maksudnya hangus dalam semua kasus. Uang muka masih mengisi awal kolom deposit saat dijadikan kontrak.
 - **Worker mati di `/api/health`.** Saat ini dilaporkan `degraded` dengan HTTP 200 karena aplikasi inti tetap jalan. Bila pemantau harus langsung berbunyi, ubah menjadi 503.
+
 1. **Penyimpanan unggahan.** Bukti bayar dan foto tiket disimpan di disk lokal (`UPLOAD_DIR`, tidak ikut Git) sampai adaptor R2/S3 (T4.5). Perlu keputusan hosting sebelum produksi.
 2. **Hari jatuh tempo dan denda.** Jatuh tempo dibatasi tanggal 1-28 (denda dan keringanan sudah ada, T2b.3). Tagihan bulan pertama tidak diprorata. Perlu konfirmasi aturan bisnis pemilik.
 3. **Versi PostgreSQL.** Dev lokal memakai PostgreSQL 16 (yang terpasang), CI memakai 17 sesuai docs/stack.md. Tidak ada fitur khusus 17 yang dipakai.

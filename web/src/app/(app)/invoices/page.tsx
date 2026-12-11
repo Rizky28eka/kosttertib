@@ -1,8 +1,23 @@
 import { can } from "@kosttertib/shared";
 import { api } from "@/lib/session";
 import { currentPeriod } from "@/server/services/invoicing";
-import { Badge, Empty, ErrorBanner, rp } from "@/lib/ui";
+import { rp } from "@/lib/ui";
 import { generateInvoices } from "../actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, ErrorNotice, StatusBadge } from "@/components/app/feedback";
+import { Field } from "@/components/app/field";
+import { FormDialog } from "@/components/app/form-dialog";
+import { Input } from "@/components/ui/input";
+import { Page, PageHeader } from "@/components/app/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export default async function InvoicesPage({
   searchParams,
@@ -13,69 +28,87 @@ export default async function InvoicesPage({
   const { user, trpc } = await api();
   const invoices = await trpc.invoices.list();
   return (
-    <>
-      <h1>{can(user.role, "invoice.generate") ? "Tagihan" : "Tagihan saya"}</h1>
-      <ErrorBanner message={e} />
-      {can(user.role, "invoice.generate") && (
-        <form action={generateInvoices} className="card grid">
-          <label>
-            Periode (YYYY-MM)
-            <input name="period" defaultValue={currentPeriod()} pattern="\d{4}-\d{2}" required />
-          </label>
-          <button type="submit">Buat tagihan bulan ini</button>
-          <p className="muted">
-            Aman dijalankan berulang: satu kamar hanya mendapat satu tagihan per bulan.
-          </p>
-        </form>
-      )}
+    <Page>
+      <PageHeader
+        title={can(user.role, "invoice.generate") ? "Tagihan" : "Tagihan saya"}
+        description="Rincian sewa, utilitas, dan status pembayaran."
+        actions={
+          <>
+            {can(user.role, "invoice.generate") && (
+              <FormDialog
+                trigger="Buat tagihan"
+                title="Buat tagihan bulanan"
+                description="Aman dijalankan berulang: satu kamar hanya mendapat satu tagihan per bulan."
+              >
+                <form action={generateInvoices} className="grid gap-4">
+                  <Field>
+                    Periode (YYYY-MM)
+                    <Input
+                      name="period"
+                      defaultValue={currentPeriod()}
+                      pattern="\d{4}-\d{2}"
+                      required
+                    />
+                  </Field>
+                  <Button type="submit">Buat tagihan</Button>
+                </form>
+              </FormDialog>
+            )}
+          </>
+        }
+      />
+      <ErrorNotice message={e} />
+
       {invoices.length === 0 ? (
-        <Empty>Belum ada tagihan.</Empty>
+        <EmptyState>Belum ada tagihan.</EmptyState>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Periode</th>
-                <th>Kamar</th>
-                <th>Penghuni</th>
-                <th>Sewa</th>
-                <th>Listrik</th>
-                <th>Air</th>
-                <th>Internet</th>
-                <th>Total</th>
-                <th>Jatuh tempo</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map(({ invoice: i, roomNumber, tenantName }) => (
-                <tr key={i.id}>
-                  <td>{i.period}</td>
-                  <td>{roomNumber}</td>
-                  <td>{tenantName}</td>
-                  <td>{rp(i.rent)}</td>
-                  <td>{rp(i.electricity)}</td>
-                  <td>{rp(i.water)}</td>
-                  <td>{rp(i.internet)}</td>
-                  <td>
-                    <strong>{rp(i.total)}</strong>
-                  </td>
-                  <td>{i.dueDate}</td>
-                  <td>
-                    <Badge tone={i.status === "paid" ? "ok" : "warn"}>
-                      {i.status === "paid"
-                        ? "Lunas"
-                        : i.status === "unpaid"
-                          ? "Belum bayar"
-                          : "Batal"}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Card className="py-2">
+          <CardContent className="px-2">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Periode</TableHead>
+                  <TableHead>Kamar</TableHead>
+                  <TableHead>Penghuni</TableHead>
+                  <TableHead className="text-right">Sewa</TableHead>
+                  <TableHead className="text-right">Listrik</TableHead>
+                  <TableHead className="text-right">Air</TableHead>
+                  <TableHead className="text-right">Internet</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Jatuh tempo</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {invoices.map(({ invoice: i, roomNumber, tenantName }) => (
+                  <TableRow key={i.id}>
+                    <TableCell>{i.period}</TableCell>
+                    <TableCell>{roomNumber}</TableCell>
+                    <TableCell>{tenantName}</TableCell>
+                    <TableCell className="text-right">{rp(i.rent)}</TableCell>
+                    <TableCell className="text-right">{rp(i.electricity)}</TableCell>
+                    <TableCell className="text-right">{rp(i.water)}</TableCell>
+                    <TableCell className="text-right">{rp(i.internet)}</TableCell>
+                    <TableCell className="text-right">
+                      <strong>{rp(i.total)}</strong>
+                    </TableCell>
+                    <TableCell>{i.dueDate}</TableCell>
+                    <TableCell>
+                      <StatusBadge tone={i.status === "paid" ? "ok" : "warn"}>
+                        {i.status === "paid"
+                          ? "Lunas"
+                          : i.status === "unpaid"
+                            ? "Belum bayar"
+                            : "Batal"}
+                      </StatusBadge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
-    </>
+    </Page>
   );
 }

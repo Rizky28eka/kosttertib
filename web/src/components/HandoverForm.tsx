@@ -7,6 +7,11 @@ import {
   type HandoverCondition,
   type HandoverItem,
 } from "@kosttertib/shared";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Field } from "@/components/app/field";
+import { ErrorNotice } from "@/components/app/feedback";
 
 const blank = (name = ""): HandoverItem => ({ name, condition: "good", note: "", photoIds: [] });
 
@@ -56,7 +61,7 @@ export function HandoverForm({
   }
 
   return (
-    <form action={save}>
+    <form action={save} className="grid gap-4">
       <input type="hidden" name="contractId" value={contractId} />
       <input type="hidden" name="type" value={type} />
       <input
@@ -64,49 +69,45 @@ export function HandoverForm({
         name="items"
         value={JSON.stringify(rows.map(({ key: _key, ...item }) => item))}
       />
-      {error && (
-        <p className="err" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorNotice message={error ?? undefined} />
       {rows.map((r, i) => (
-        <fieldset key={r.key} className="card grid-fields">
-          <legend>Barang {i + 1}</legend>
-          <label>
+        <fieldset key={r.key} className="m-0 grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
+          <legend className="px-1 text-sm font-semibold">Barang {i + 1}</legend>
+          <Field>
             Nama barang {i + 1}
-            <input
+            <Input
               value={r.name}
               required
               maxLength={80}
               onChange={(e) => patch(r.key, () => ({ name: e.target.value }))}
             />
-          </label>
-          <label>
+          </Field>
+          <Field>
             Kondisi barang {i + 1}
-            <select
+            <NativeSelect
               value={r.condition}
               onChange={(e) =>
                 patch(r.key, () => ({ condition: e.target.value as HandoverCondition }))
               }
             >
               {HANDOVER_CONDITIONS.map((c) => (
-                <option key={c} value={c}>
+                <NativeSelectOption key={c} value={c}>
                   {HANDOVER_CONDITION_LABEL[c]}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-          </label>
-          <label>
+            </NativeSelect>
+          </Field>
+          <Field>
             Catatan barang {i + 1}
-            <input
+            <Input
               value={r.note}
               maxLength={300}
               onChange={(e) => patch(r.key, () => ({ note: e.target.value }))}
             />
-          </label>
-          <label>
+          </Field>
+          <Field>
             Foto barang {i + 1}
-            <input
+            <Input
               type="file"
               accept="image/jpeg,image/png,image/webp"
               disabled={r.photoIds.length >= 5}
@@ -115,40 +116,48 @@ export function HandoverForm({
                 e.target.value = "";
               }}
             />
-          </label>
-          <div className="row-actions">
+          </Field>
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
             {r.photoIds.map((id, n) => (
-              <span key={id}>
-                <a href={`/api/files/${id}`} target="_blank" rel="noreferrer">
+              <span key={id} className="flex items-center gap-1 text-sm">
+                <a
+                  href={`/api/files/${id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline underline-offset-4"
+                >
                   Foto {n + 1}
-                </a>{" "}
-                <button
+                </a>
+                <Button
                   type="button"
-                  className="secondary"
+                  variant="outline"
+                  size="sm"
                   aria-label={`Lepas foto ${n + 1} barang ${i + 1}`}
                   onClick={() =>
                     patch(r.key, (row) => ({ photoIds: row.photoIds.filter((x) => x !== id) }))
                   }
                 >
                   Lepas
-                </button>
+                </Button>
               </span>
             ))}
-            <button
+            <Button
               type="button"
-              className="secondary"
+              variant="outline"
+              size="sm"
+              className="ml-auto"
               aria-label={`Hapus barang ${i + 1}`}
               onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}
             >
               Hapus
-            </button>
+            </Button>
           </div>
         </fieldset>
       ))}
-      <div className="row-actions">
-        <button
+      <div>
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
           onClick={() =>
             setRows((all) => [
               ...all,
@@ -157,25 +166,25 @@ export function HandoverForm({
           }
         >
           Tambah barang
-        </button>
+        </Button>
       </div>
       {type === "checkout" && (
-        <label>
+        <Field>
           Potongan deposit (maksimal {formatRupiah(deposit)})
-          <input
+          <Input
             name="deductionAmount"
             type="number"
             min={0}
             max={deposit}
             defaultValue={initialDeduction}
           />
-        </label>
+        </Field>
       )}
-      <p>
-        <button type="submit" disabled={busy > 0 || rows.length === 0}>
+      <div>
+        <Button type="submit" disabled={busy > 0 || rows.length === 0}>
           {busy > 0 ? "Mengunggah foto..." : "Simpan draf"}
-        </button>
-      </p>
+        </Button>
+      </div>
     </form>
   );
 }

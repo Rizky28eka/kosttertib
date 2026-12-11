@@ -1,6 +1,15 @@
 "use client";
 import { useState } from "react";
 import { FLOOR_GRID, ROOM_STATUS_LABEL, type RoomStatus } from "@kosttertib/shared";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+
+const CELL: Record<RoomStatus | "empty", string> = {
+  empty: "border-dashed bg-transparent text-muted-foreground hover:bg-accent",
+  available: "border-success/40 bg-success/10 text-success hover:bg-success/20",
+  occupied: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+  maintenance: "border-warning/40 bg-warning/10 text-warning hover:bg-warning/20",
+};
 
 export type PlanRoom = {
   id: string;
@@ -50,55 +59,69 @@ export function FloorPlan({
   };
 
   return (
-    <div>
-      <p className="muted" aria-live="polite">
+    <div className="grid gap-4">
+      <p className="m-0 text-sm text-muted-foreground" aria-live="polite">
         {selected
           ? `Kamar ${rooms.find((r) => r.id === selected)?.number} dipilih. Ketuk sel kosong untuk menaruhnya.`
           : "Pilih kamar, lalu ketuk sel tujuan."}
       </p>
-      <div className="plan-tray">
-        {unplaced.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            className="secondary"
-            aria-pressed={selected === r.id}
-            onClick={() => setSelected(r.id)}
-          >
-            Pilih kamar {r.number}
-          </button>
-        ))}
-        {selected && cells[selected] && (
-          <button type="button" className="secondary" onClick={remove}>
-            Keluarkan dari denah
-          </button>
-        )}
-      </div>
-      <div className="table-wrap">
-        <div className="plan" style={{ gridTemplateColumns: `repeat(${FLOOR_GRID.cols}, 1fr)` }}>
+      {(unplaced.length > 0 || (selected && cells[selected])) && (
+        <div className="flex flex-wrap gap-2">
+          {unplaced.map((r) => (
+            <Button
+              key={r.id}
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-pressed={selected === r.id}
+              className="aria-pressed:border-ring aria-pressed:ring-2 aria-pressed:ring-ring/50"
+              onClick={() => setSelected(r.id)}
+            >
+              Pilih kamar {r.number}
+            </Button>
+          ))}
+          {selected && cells[selected] && (
+            <Button type="button" variant="outline" size="sm" onClick={remove}>
+              Keluarkan dari denah
+            </Button>
+          )}
+        </div>
+      )}
+      <div className="overflow-x-auto">
+        <div
+          className="grid min-w-[26rem] gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${FLOOR_GRID.cols}, minmax(0, 1fr))` }}
+        >
           {Array.from({ length: rows * FLOOR_GRID.cols }, (_, i) => {
             const x = i % FLOOR_GRID.cols;
             const y = Math.floor(i / FLOOR_GRID.cols);
             const room = at(x, y);
             const where = `kolom ${x + 1} baris ${y + 1}`;
             return room ? (
-              <button
+              <Button
                 key={i}
                 type="button"
-                className={`plan-cell ${room.status}`}
+                variant="outline"
                 aria-pressed={selected === room.id}
                 aria-label={`Kamar ${room.number}, ${ROOM_STATUS_LABEL[room.status]}, ${where}`}
+                className={cn(
+                  "h-14 flex-col gap-0 px-1 aria-pressed:ring-2 aria-pressed:ring-ring",
+                  CELL[room.status],
+                )}
                 onClick={() => setSelected(room.id)}
               >
                 <b>{room.number}</b>
-                <small>{ROOM_STATUS_LABEL[room.status]}</small>
-              </button>
+                <small className="text-[0.65rem] font-normal">
+                  {ROOM_STATUS_LABEL[room.status]}
+                </small>
+              </Button>
             ) : (
-              <button
+              <Button
                 key={i}
                 type="button"
-                className="plan-cell empty"
+                variant="outline"
                 aria-label={`Sel kosong ${where}`}
+                className={cn("h-14", CELL.empty)}
                 onClick={() => place(x, y)}
               />
             );
@@ -109,7 +132,7 @@ export function FloorPlan({
         <input type="hidden" name="floorId" value={floorId} />
         <input type="hidden" name="propertyId" value={propertyId} />
         <input type="hidden" name="layout" value={JSON.stringify(layout)} />
-        <button type="submit">Simpan denah</button>
+        <Button type="submit">Simpan denah</Button>
       </form>
     </div>
   );

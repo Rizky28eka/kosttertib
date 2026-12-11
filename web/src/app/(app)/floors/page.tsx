@@ -1,9 +1,16 @@
-import Link from "next/link";
 import { can } from "@kosttertib/shared";
 import { api } from "@/lib/session";
-import { Empty, ErrorBanner } from "@/lib/ui";
 import { FloorPlan } from "@/components/FloorPlan";
 import { createFloor, deleteFloor, deleteProperty, saveLayout } from "./actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmForm } from "@/components/app/confirm-form";
+import { EmptyState, ErrorNotice } from "@/components/app/feedback";
+import { Field } from "@/components/app/field";
+import { FormDialog } from "@/components/app/form-dialog";
+import { Input } from "@/components/ui/input";
+import { LinkTabs } from "@/components/app/link-tabs";
+import { Page, PageHeader } from "@/components/app/page-header";
 
 export default async function FloorsPage({
   searchParams,
@@ -16,10 +23,10 @@ export default async function FloorsPage({
   const property = properties.find((x) => x.id === p) ?? properties[0];
   if (!property)
     return (
-      <>
-        <h1>Denah</h1>
-        <Empty>Tambahkan properti lewat menu Kamar terlebih dahulu.</Empty>
-      </>
+      <Page>
+        <PageHeader title="Denah" description="Susun posisi kamar di tiap lantai." />
+        <EmptyState>Tambahkan properti lewat menu Kamar terlebih dahulu.</EmptyState>
+      </Page>
     );
   const [floors, rooms] = await Promise.all([
     trpc.floors.list({ propertyId: property.id }),
@@ -30,75 +37,98 @@ export default async function FloorsPage({
     .map((r) => ({ id: r.id, number: r.number, status: r.status, x: null, y: null }));
 
   return (
-    <>
-      <h1>Denah</h1>
-      <ErrorBanner message={e} />
-      <nav className="tabs" aria-label="Pilih properti">
-        {properties.map((x) => (
-          <Link
-            key={x.id}
-            href={`/floors?p=${x.id}`}
-            aria-current={x.id === property.id ? "page" : undefined}
-          >
-            {x.name}
-          </Link>
-        ))}
-      </nav>
-      <form action={createFloor} className="card grid">
-        <input type="hidden" name="propertyId" value={property.id} />
-        <label>
-          Nomor lantai
-          <input
-            name="number"
-            type="number"
-            min={-5}
-            max={100}
-            defaultValue={floors.length + 1}
-            required
-          />
-        </label>
-        <label>
-          Nama lantai
-          <input name="name" required maxLength={60} defaultValue={`Lantai ${floors.length + 1}`} />
-        </label>
-        <button type="submit">Tambah lantai</button>
-      </form>
-      {floors.length === 0 && <Empty>Belum ada lantai di properti ini.</Empty>}
+    <Page>
+      <PageHeader
+        title="Denah"
+        description="Susun posisi kamar di tiap lantai dan pantau okupansinya."
+        actions={
+          <>
+            <FormDialog
+              trigger="Tambah lantai"
+              title="Tambah lantai"
+              description="Lantai baru untuk properti yang dipilih."
+            >
+              <form action={createFloor} className="grid gap-4">
+                <input type="hidden" name="propertyId" value={property.id} />
+                <Field>
+                  Nomor lantai
+                  <Input
+                    name="number"
+                    type="number"
+                    min={-5}
+                    max={100}
+                    defaultValue={floors.length + 1}
+                    required
+                  />
+                </Field>
+                <Field>
+                  Nama lantai
+                  <Input
+                    name="name"
+                    required
+                    maxLength={60}
+                    defaultValue={`Lantai ${floors.length + 1}`}
+                  />
+                </Field>
+                <Button type="submit">Tambah lantai</Button>
+              </form>
+            </FormDialog>
+          </>
+        }
+      />
+      <ErrorNotice message={e} />
+      <LinkTabs
+        value={property.id}
+        label="Pilih properti"
+        items={properties.map((x) => ({ value: x.id, href: `/floors?p=${x.id}`, label: x.name }))}
+      />
+
+      {floors.length === 0 && <EmptyState>Belum ada lantai di properti ini.</EmptyState>}
       {floors.map((f) => (
-        <section key={f.id} className="card" aria-labelledby={`floor-${f.id}`}>
-          <h2 id={`floor-${f.id}`}>{f.name}</h2>
-          <p className="muted">
-            {f.total === 0
-              ? "Belum ada kamar di denah."
-              : `${f.occupied} dari ${f.total} kamar terisi (${Math.round((f.occupied / f.total) * 100)}%).`}
-          </p>
-          <FloorPlan
-            // Muat ulang keadaan kanvas bila denah di server berubah.
-            key={JSON.stringify([f.rooms, unplaced.map((r) => r.id)])}
-            floorId={f.id}
-            propertyId={property.id}
-            rooms={[...f.rooms, ...unplaced]}
-            save={saveLayout}
-          />
-          {f.total === 0 && (
-            <form action={deleteFloor}>
-              <input type="hidden" name="id" value={f.id} />
-              <input type="hidden" name="propertyId" value={property.id} />
-              <button type="submit" className="secondary">
-                Hapus lantai
-              </button>
-            </form>
-          )}
-        </section>
+        <Card key={f.id} aria-labelledby={`floor-${f.id}`}>
+          <CardHeader>
+            <CardTitle id={`floor-${f.id}`}>{f.name}</CardTitle>
+            <CardDescription>
+              {f.total === 0
+                ? "Belum ada kamar di denah."
+                : `${f.occupied} dari ${f.total} kamar terisi (${Math.round((f.occupied / f.total) * 100)}%).`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <FloorPlan
+              // Muat ulang keadaan kanvas bila denah di server berubah.
+              key={JSON.stringify([f.rooms, unplaced.map((r) => r.id)])}
+              floorId={f.id}
+              propertyId={property.id}
+              rooms={[...f.rooms, ...unplaced]}
+              save={saveLayout}
+            />
+            {f.total === 0 && (
+              <div>
+                <ConfirmForm
+                  action={deleteFloor}
+                  fields={{ id: f.id, propertyId: property.id }}
+                  trigger="Hapus lantai"
+                  title={`Hapus ${f.name}?`}
+                  description="Lantai yang kosong akan dihapus dari denah."
+                />
+              </div>
+            )}
+          </CardContent>
+        </Card>
       ))}
       {can(user.role, "property.manage") && rooms.length === 0 && (
-        <form action={deleteProperty}>
-          <input type="hidden" name="id" value={property.id} />
-          <button type="submit" className="danger">
-            Hapus properti {property.name}
-          </button>
-        </form>
+        <div>
+          <ConfirmForm
+            action={deleteProperty}
+            fields={{ id: property.id }}
+            trigger={`Hapus properti ${property.name}`}
+            title={`Hapus properti ${property.name}?`}
+            description="Properti tanpa kamar akan dihapus beserta lantainya. Tindakan ini tidak bisa dibatalkan."
+            size="default"
+          />
+        </div>
       )}
-    </>
+    </Page>
   );
 }

@@ -1,516 +1,492 @@
+/*
+ * Urutan lapisan: tema Tailwind, CSS lama (legacy), lalu utilitas Tailwind. Utilitas (komponen shadcn)
+ * mengalahkan CSS lama; tanpa lapisan, CSS lama yang tidak berlapis akan menimpa semuanya.
+ * Preflight Tailwind tidak diimpor global supaya halaman publik tidak berubah. CSS lama hanya berlaku
+ * di halaman TANPA kerangka dashboard, dan dashboard (termasuk dialog/menu yang dipasang di body)
+ * mendapat reset sendiri di bawah.
+ */
+@layer theme, base, legacy, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@layer legacy {
+  :root {
+    --bg: #f5f2e8;
+    --fg: #17201a;
+    --muted: #505c52;
+    --card: #fffdf7;
+    --line: #dcdccb;
+    --brand: #2f6b45;
+    --accent: #f08a3c;
+    --accent-fg: #1c150e;
+    --ok: #1d6b45;
+    --danger: #9b1c1c;
+    --warn: #92400e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101a14;
+      --fg: #f5f2e8;
+      --muted: #bcc6bb;
+      --card: #1a281f;
+      --line: #34483a;
+      --brand: #8fd6a6;
+      --accent: #f08a3c;
+      --accent-fg: #1c150e;
+      --ok: #6fd3a0;
+      --danger: #f8908a;
+      --warn: #fbbf24;
+    }
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font:
+      16px/1.55 var(--font),
+      system-ui,
+      sans-serif;
+  }
+  /* Elemen shadcn (data-slot) mengatur warnanya sendiri. */
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) a:not([data-slot]) {
+    color: var(--brand);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) h1 {
+    font-size: 1.4rem;
+    margin: 8px 0 16px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) h2 {
+    font-size: 1.1rem;
+    margin: 24px 0 8px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin: 14px 0;
+    box-shadow: 0 8px 22px rgb(10 20 14 / 6%);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) th,
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) th {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) form.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) label {
+    display: grid;
+    gap: 4px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) input,
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) select,
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) textarea {
+    font: inherit;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 44px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) button,
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .btn {
+    font: inherit;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) button.secondary {
+    background: transparent;
+    color: var(--fg);
+    border: 1px solid var(--line);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) button.danger {
+    background: var(--danger);
+    color: #fff;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .err {
+    color: var(--danger);
+    padding: 10px 12px;
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    margin: 8px 0;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .muted {
+    color: var(--muted);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 0.8rem;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .badge.ok {
+    color: var(--ok);
+    border-color: var(--ok);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .badge.bad {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .badge.warn {
+    color: var(--warn);
+    border-color: var(--warn);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) button[aria-pressed="true"] {
+    outline: 3px solid var(--brand);
+    outline-offset: 1px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* Masuk/daftar: formulir di kiri, panel berwarna dengan tangkapan layar aplikasi di kanan. */
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100dvh;
+    padding: 16px;
+    gap: 16px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 8px 12px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 1.2rem;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--brand));
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-body {
+    display: grid;
+    gap: 14px;
+    align-content: center;
+    flex: 1;
+    width: min(420px, 100%);
+    margin: 24px auto;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-body h1 {
+    margin: 0;
+    font-size: 1.7rem;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-body > p {
+    margin: 0;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-fields {
+    display: grid;
+    gap: 14px;
+    margin: 4px 0;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .icon-field {
+    position: relative;
+    display: block;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .icon-field svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .icon-field input {
+    width: 100%;
+    padding-left: 40px;
+    background: var(--card);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-row {
+    display: flex;
+    justify-content: flex-end;
+    font-size: 0.9rem;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-or::before,
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-or::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--line);
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .social {
+    display: grid;
+    gap: 10px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .social-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-alt {
+    margin: 0;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-panel {
+    display: none;
+  }
+  @media (min-width: 960px) {
+    :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    }
+    :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-form {
+      padding: 24px 40px;
+    }
+    :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-panel {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      border-radius: 24px;
+      padding: 48px;
+      background:
+        radial-gradient(120% 80% at 100% 0%, rgb(240 138 60 / 28%), transparent 55%),
+        linear-gradient(160deg, #1f4a31 0%, #14251b 100%);
+      color: #f5f2e8;
+    }
+    :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-panel-title {
+      position: relative;
+      z-index: 1;
+      max-width: 18ch;
+      margin: 0;
+      font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    :where(body:not(:has([data-slot="sidebar-wrapper"]))) .auth-mock {
+      position: absolute;
+      left: 14%;
+      top: 34%;
+      width: 120%;
+      max-width: none;
+      height: auto;
+      border: 8px solid #0b120e;
+      border-radius: 20px;
+      box-shadow: 0 40px 80px rgb(0 0 0 / 45%);
+      transform: perspective(1600px) rotateY(-14deg) rotateX(8deg) rotateZ(-4deg);
+      transform-origin: left top;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      scroll-behavior: auto !important;
+      transition: none !important;
+    }
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) article h3 {
+    margin: 0 0 10px;
+    font-size: 1rem;
+  }
+  /* Sidik digital 64 karakter dan nama panjang tidak boleh melebarkan halaman ponsel. */
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) article {
+    overflow-wrap: anywhere;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) article form.grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    min-height: 0;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) a.btn {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 700;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .listing {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    gap: 14px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) .listing img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) section.card form.grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  }
+  /* Isian berkas punya lebar bawaan yang bisa mendorong halaman ponsel. */
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) label,
+  :where(body:not(:has([data-slot="sidebar-wrapper"]))) input[type="file"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Token shadcn/ui dipetakan ke palet KostTertib. Nama --ui-* dipakai agar tidak bertabrakan dengan
+   variabel CSS lama (--card, --muted, --accent punya arti lain di sana). */
 :root {
-  --bg: #f5f2e8;
-  --fg: #17201a;
-  --muted: #505c52;
-  --card: #fffdf7;
-  --line: #dcdccb;
-  --brand: #2f6b45;
-  --accent: #f08a3c;
-  --accent-fg: #1c150e;
-  --ok: #1d6b45;
-  --danger: #9b1c1c;
-  --warn: #92400e;
+  --ui-primary: #2f6b45;
+  --ui-primary-fg: #ffffff;
+  --ui-soft: #ece8d8;
+  --ui-soft-fg: #17201a;
+  --ui-ring: #f08a3c;
+  --ui-radius: 0.75rem;
+  --ui-sidebar: #173a26;
+  --ui-hero: #173a26;
+  --ui-sidebar-fg: #f5f2e8;
+  --ui-sidebar-hover: rgb(255 255 255 / 14%);
+  --ui-sidebar-line: rgb(255 255 255 / 16%);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #101a14;
-    --fg: #f5f2e8;
-    --muted: #bcc6bb;
-    --card: #1a281f;
-    --line: #34483a;
-    --brand: #8fd6a6;
-    --accent: #f08a3c;
-    --accent-fg: #1c150e;
-    --ok: #6fd3a0;
-    --danger: #f8908a;
-    --warn: #fbbf24;
+    --ui-primary: #8fd6a6;
+    --ui-primary-fg: #0f1a13;
+    --ui-soft: #25382b;
+    --ui-soft-fg: #f5f2e8;
+    --ui-sidebar: #0f1d15;
+    --ui-hero: #1f4a31;
   }
 }
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font:
-    16px/1.55 var(--font),
-    system-ui,
-    sans-serif;
-}
-a {
-  color: var(--brand);
-}
-header.top {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  align-items: center;
-  padding: 12px 20px;
-  background: #14251b;
-  color: #f5f2e8;
-}
-header.top strong {
-  margin-right: 8px;
-  font-size: 1.15rem;
-}
-header.top nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  flex: 1;
-}
-header.top nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 10px;
-  border-radius: 8px;
-  color: #f5f2e8;
-  text-decoration: none;
-  font-size: 0.95rem;
-}
-header.top nav a:hover {
-  background: rgb(255 255 255 / 12%);
-}
-header.top .muted {
-  color: #cfd8cc;
-}
-header.top button.secondary {
-  color: #f5f2e8;
-  border-color: rgb(245 242 232 / 45%);
-}
-@media (max-width: 720px) {
-  header.top nav {
-    order: 3;
-    flex: 1 0 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-  header.top nav a {
-    white-space: nowrap;
-  }
-}
-main {
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 16px;
-}
-h1 {
-  font-size: 1.4rem;
-  margin: 8px 0 16px;
-}
-h2 {
-  font-size: 1.1rem;
-  margin: 24px 0 8px;
-}
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 16px 18px;
-  margin: 14px 0;
-  box-shadow: 0 8px 22px rgb(10 20 14 / 6%);
-}
-.table-wrap {
-  overflow-x: auto;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--card);
-}
-th,
-td {
-  text-align: left;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-th {
-  font-size: 0.8rem;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-form.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 10px;
-  align-items: end;
-}
-label {
-  display: grid;
-  gap: 4px;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-input,
-select,
-textarea {
-  font: inherit;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--fg);
-  min-height: 44px;
-}
-button,
-.btn {
-  font: inherit;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 700;
-  cursor: pointer;
-  min-height: 44px;
-}
-button.secondary {
-  background: transparent;
-  color: var(--fg);
-  border: 1px solid var(--line);
-}
-button.danger {
-  background: var(--danger);
-  color: #fff;
-}
-.err {
-  color: var(--danger);
-  padding: 10px 12px;
-  border: 1px solid var(--danger);
-  border-radius: 6px;
-  margin: 8px 0;
-}
-.muted {
-  color: var(--muted);
-}
-.badge {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  font-size: 0.8rem;
-}
-.badge.ok {
-  color: var(--ok);
-  border-color: var(--ok);
-}
-.badge.bad {
-  color: var(--danger);
-  border-color: var(--danger);
-}
-.badge.warn {
-  color: var(--warn);
-  border-color: var(--warn);
-}
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-}
-.stat b {
-  display: block;
-  font-size: 1.6rem;
-}
-.row-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.row-actions form {
-  display: contents;
-}
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.tabs a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  text-decoration: none;
-}
-.tabs a[aria-current="page"] {
-  border-color: var(--brand);
-  font-weight: 600;
-}
-.plan-tray {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0;
-}
-.plan {
-  display: grid;
-  gap: 4px;
-  min-width: 440px;
-  margin-bottom: 10px;
-}
-button.plan-cell {
-  display: grid;
-  place-content: center;
-  min-height: 52px;
-  padding: 2px;
-  background: transparent;
-  color: var(--fg);
-  border: 1px solid var(--line);
-}
-button.plan-cell.empty {
-  border-style: dashed;
-}
-button.plan-cell.available {
-  border: 2px solid var(--ok);
-}
-button.plan-cell.occupied {
-  border: 2px solid var(--fg);
-}
-button.plan-cell.maintenance {
-  border: 2px solid var(--warn);
-}
-.plan-cell small {
-  font-size: 0.65rem;
-  color: var(--muted);
-}
-button[aria-pressed="true"] {
-  outline: 3px solid var(--brand);
-  outline-offset: 1px;
-}
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-/* Masuk/daftar: formulir di kiri, panel berwarna dengan tangkapan layar aplikasi di kanan. */
-.auth {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100dvh;
-  padding: 16px;
-  gap: 16px;
-}
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 8px 12px;
-}
-.auth-logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 800;
-  font-size: 1.2rem;
-  text-decoration: none;
-  color: var(--fg);
-}
-.auth-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--accent), var(--brand));
-}
-.auth-body {
-  display: grid;
-  gap: 14px;
-  align-content: center;
-  flex: 1;
-  width: min(420px, 100%);
-  margin: 24px auto;
-}
-.auth-body h1 {
-  margin: 0;
-  font-size: 1.7rem;
-}
-.auth-body > p {
-  margin: 0;
-}
-.auth-fields {
-  display: grid;
-  gap: 14px;
-  margin: 4px 0;
-}
-.icon-field {
-  position: relative;
-  display: block;
-}
-.icon-field svg {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
-  pointer-events: none;
-}
-.icon-field input {
-  width: 100%;
-  padding-left: 40px;
-  background: var(--card);
-}
-.auth-row {
-  display: flex;
-  justify-content: flex-end;
-  font-size: 0.9rem;
-}
-.auth-or {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-}
-.auth-or::before,
-.auth-or::after {
-  content: "";
-  flex: 1;
-  border-top: 1px solid var(--line);
-}
-.social {
-  display: grid;
-  gap: 10px;
-}
-.social-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-}
-.auth-alt {
-  margin: 0;
-  text-align: center;
-  font-size: 0.9rem;
-}
-.auth-panel {
-  display: none;
-}
-@media (min-width: 960px) {
-  .auth {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  }
-  .auth-form {
-    padding: 24px 40px;
-  }
-  .auth-panel {
-    position: relative;
-    display: block;
-    overflow: hidden;
-    border-radius: 24px;
-    padding: 48px;
-    background:
-      radial-gradient(120% 80% at 100% 0%, rgb(240 138 60 / 28%), transparent 55%),
-      linear-gradient(160deg, #1f4a31 0%, #14251b 100%);
-    color: #f5f2e8;
-  }
-  .auth-panel-title {
-    position: relative;
-    z-index: 1;
-    max-width: 18ch;
-    margin: 0;
-    font-size: clamp(1.6rem, 2.6vw, 2.3rem);
-    font-weight: 700;
-    line-height: 1.15;
-  }
-  .auth-mock {
-    position: absolute;
-    left: 14%;
-    top: 34%;
-    width: 120%;
-    max-width: none;
-    height: auto;
-    border: 8px solid #0b120e;
-    border-radius: 20px;
-    box-shadow: 0 40px 80px rgb(0 0 0 / 45%);
-    transform: perspective(1600px) rotateY(-14deg) rotateX(8deg) rotateZ(-4deg);
-    transform-origin: left top;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    scroll-behavior: auto !important;
-    transition: none !important;
-  }
-}
-fieldset.grid-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 10px;
-  align-items: end;
-}
-article h3 {
-  margin: 0 0 10px;
-  font-size: 1rem;
-}
-pre.document {
-  max-height: 420px;
-  overflow: auto;
-  white-space: pre-wrap;
-  font: inherit;
-  font-size: 0.9rem;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-/* Sidik digital 64 karakter dan nama panjang tidak boleh melebarkan halaman ponsel. */
-article {
-  overflow-wrap: anywhere;
-}
-article form.grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
-}
-input[type="checkbox"] {
-  width: 24px;
-  height: 24px;
-  min-height: 0;
-}
-a.btn {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 700;
-}
-.listing {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-  gap: 14px;
-}
-.listing img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 8px;
-}
-section.card form.grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
-}
-/* Isian berkas punya lebar bawaan yang bisa mendorong halaman ponsel. */
-label,
-input[type="file"] {
-  min-width: 0;
-  max-width: 100%;
-}
-header.top a.top-link {
-  color: #f5f2e8;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--card);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-fg);
+  --color-secondary: var(--ui-soft);
+  --color-secondary-foreground: var(--ui-soft-fg);
+  --color-muted: var(--ui-soft);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--ui-soft);
+  --color-accent-foreground: var(--ui-soft-fg);
+  --color-destructive: var(--danger);
+  --color-success: var(--ok);
+  --color-warning: var(--warn);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--ui-ring);
+  --color-sidebar: var(--ui-sidebar);
+  --color-hero: var(--ui-hero);
+  --color-sidebar-foreground: var(--ui-sidebar-fg);
+  --color-sidebar-primary: var(--accent);
+  --color-sidebar-primary-foreground: var(--accent-fg);
+  --color-sidebar-accent: var(--ui-sidebar-hover);
+  --color-sidebar-accent-foreground: var(--ui-sidebar-fg);
+  --color-sidebar-border: var(--ui-sidebar-line);
+  --color-sidebar-ring: var(--ui-ring);
+  --radius-sm: calc(var(--ui-radius) - 4px);
+  --radius-md: calc(var(--ui-radius) - 2px);
+  --radius-lg: var(--ui-radius);
+  --radius-xl: calc(var(--ui-radius) + 4px);
 }
 
-.demo-notice {
-  margin: 0;
-  padding: 0.5rem 1rem;
-  text-align: center;
-  font-size: 0.875rem;
-  background: var(--accent);
-  color: var(--accent-fg);
+/* Reset khusus dashboard (setara bagian preflight yang dipakai shadcn). */
+@layer base {
+  body:has([data-slot="sidebar-wrapper"]) {
+    *,
+    ::before,
+    ::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border: 0 solid var(--line);
+    }
+    h1,
+    h2,
+    h3,
+    h4 {
+      font-size: inherit;
+      font-weight: inherit;
+    }
+    ul,
+    ol {
+      list-style: none;
+    }
+    a {
+      color: inherit;
+      text-decoration: inherit;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+    }
+    button,
+    select,
+    [role="button"] {
+      cursor: pointer;
+    }
+    img,
+    svg {
+      display: block;
+      vertical-align: middle;
+    }
+    table {
+      border-collapse: collapse;
+      text-indent: 0;
+    }
+    th {
+      text-align: left;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  }
 }

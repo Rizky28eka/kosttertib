@@ -1,7 +1,21 @@
 import { can } from "@kosttertib/shared";
 import { api } from "@/lib/session";
-import { Empty, ErrorBanner } from "@/lib/ui";
 import { eraseAction } from "./actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState, ErrorNotice } from "@/components/app/feedback";
+import { Field } from "@/components/app/field";
+import { Input } from "@/components/ui/input";
+import { Page, PageHeader } from "@/components/app/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const TYPE = { export: "Salinan data", erasure: "Hapus akun" } as const;
 const STATUS = { completed: "Selesai", rejected: "Ditolak" } as const;
@@ -20,70 +34,95 @@ export default async function PrivacyPage({
   const { user, trpc } = await api();
   const requests = can(user.role, "audit.read") ? await trpc.privacy.requests() : null;
   return (
-    <>
-      <h1>Data pribadi saya</h1>
-      <ErrorBanner message={e} />
-      <form action="/api/privacy/export" method="post" className="card grid">
-        <h2>Unduh salinan data</h2>
-        <p className="muted">Berkas JSON berisi data Anda. Masukkan kata sandi untuk memastikan.</p>
-        <label>
-          Kata sandi
-          <input name="password" type="password" required autoComplete="current-password" />
-        </label>
-        <button type="submit">Unduh data saya</button>
-      </form>
-      <form action={eraseAction} className="card grid">
-        <h2>Hapus akun</h2>
-        <p className="muted">
-          Nama, email, telepon, sesi, dan foto keluhan Anda dihapus dan tidak bisa dikembalikan.
-          Catatan tagihan dan pembayaran, bukti bayar, perjanjian yang sudah ditandatangani, dan log
-          audit tetap disimpan sebagai arsip.
-        </p>
-        <label>
-          Kata sandi
-          <input name="password" type="password" required autoComplete="current-password" />
-        </label>
-        <label>
-          Saya paham tindakan ini tidak bisa dibatalkan
-          <input type="checkbox" required />
-        </label>
-        <button type="submit" className="danger">
-          Hapus akun saya
-        </button>
-      </form>
+    <Page>
+      <PageHeader
+        title="Data pribadi saya"
+        description="Unduh salinan data atau hapus akun Anda."
+      />
+      <ErrorNotice message={e} />
+      <Card>
+        <CardHeader>
+          <CardTitle>Unduh salinan data</CardTitle>
+          <CardDescription>
+            Berkas JSON berisi data Anda. Masukkan kata sandi untuk memastikan.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action="/api/privacy/export" method="post" className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              Kata sandi
+              <Input name="password" type="password" required autoComplete="current-password" />
+            </Field>
+            <Button type="submit" className="sm:col-span-2 sm:justify-self-start">
+              Unduh data saya
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Hapus akun</CardTitle>
+          <CardDescription>
+            Nama, email, telepon, sesi, dan foto keluhan Anda dihapus dan tidak bisa dikembalikan.
+            Catatan tagihan dan pembayaran, bukti bayar, perjanjian yang sudah ditandatangani, dan
+            log audit tetap disimpan sebagai arsip.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={eraseAction} className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              Kata sandi
+              <Input name="password" type="password" required autoComplete="current-password" />
+            </Field>
+            <Field className="flex items-center gap-2 font-normal">
+              <Checkbox required />
+              Saya paham tindakan ini tidak bisa dibatalkan
+            </Field>
+            <Button
+              variant="destructive"
+              type="submit"
+              className="sm:col-span-2 sm:justify-self-start"
+            >
+              Hapus akun saya
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
       {requests && (
         <>
-          <h2>Catatan permintaan data</h2>
+          <h2 className="text-lg font-semibold">Catatan permintaan data</h2>
           {requests.length === 0 ? (
-            <Empty>Belum ada permintaan.</Empty>
+            <EmptyState>Belum ada permintaan.</EmptyState>
           ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Waktu</th>
-                    <th>Pengguna</th>
-                    <th>Jenis</th>
-                    <th>Hasil</th>
-                    <th>Catatan</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {requests.map(({ request: r, userName }) => (
-                    <tr key={r.id}>
-                      <td>{when.format(r.createdAt)}</td>
-                      <td>{userName}</td>
-                      <td>{TYPE[r.type]}</td>
-                      <td>{STATUS[r.status]}</td>
-                      <td>{r.note || "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Card className="py-2">
+              <CardContent className="px-2">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Waktu</TableHead>
+                      <TableHead>Pengguna</TableHead>
+                      <TableHead>Jenis</TableHead>
+                      <TableHead>Hasil</TableHead>
+                      <TableHead>Catatan</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {requests.map(({ request: r, userName }) => (
+                      <TableRow key={r.id}>
+                        <TableCell>{when.format(r.createdAt)}</TableCell>
+                        <TableCell>{userName}</TableCell>
+                        <TableCell>{TYPE[r.type]}</TableCell>
+                        <TableCell>{STATUS[r.status]}</TableCell>
+                        <TableCell>{r.note || "-"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           )}
         </>
       )}
-    </>
+    </Page>
   );
 }

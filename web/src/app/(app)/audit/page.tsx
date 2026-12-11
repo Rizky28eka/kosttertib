@@ -1,44 +1,63 @@
 import { api } from "@/lib/session";
-import { Empty } from "@/lib/ui";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/app/feedback";
+import { Page, PageHeader } from "@/components/app/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export default async function AuditPage() {
   const { trpc } = await api(["owner"]);
   const logs = await trpc.audit.list({ limit: 100 });
   return (
-    <>
-      <h1>Log audit</h1>
+    <Page>
+      <PageHeader
+        title="Log audit"
+        description="Catatan perubahan data yang tidak bisa diubah atau dihapus."
+      />
       {logs.length === 0 ? (
-        <Empty>Belum ada catatan.</Empty>
+        <EmptyState>Belum ada catatan.</EmptyState>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Waktu</th>
-                <th>Aksi</th>
-                <th>Objek</th>
-                <th>Sebelum</th>
-                <th>Sesudah</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((l) => (
-                <tr key={l.id}>
-                  <td>{l.at.toLocaleString("id-ID")}</td>
-                  <td>{l.action}</td>
-                  <td>{l.entity}</td>
-                  <td>
-                    <code>{l.before ? JSON.stringify(l.before).slice(0, 120) : "-"}</code>
-                  </td>
-                  <td>
-                    <code>{l.after ? JSON.stringify(l.after).slice(0, 120) : "-"}</code>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Card className="py-2">
+          <CardContent className="px-2">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Waktu</TableHead>
+                  <TableHead>Aksi</TableHead>
+                  <TableHead>Objek</TableHead>
+                  <TableHead>Sebelum</TableHead>
+                  <TableHead>Sesudah</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {logs.map((l) => (
+                  <TableRow key={l.id}>
+                    <TableCell>{l.at.toLocaleString("id-ID")}</TableCell>
+                    <TableCell>{l.action}</TableCell>
+                    <TableCell>{l.entity}</TableCell>
+                    <TableCell className="max-w-xs min-w-64 whitespace-normal">
+                      <code className="font-mono text-xs break-all whitespace-normal">
+                        {l.before ? JSON.stringify(l.before).slice(0, 120) : "-"}
+                      </code>
+                    </TableCell>
+                    <TableCell className="max-w-xs min-w-64 whitespace-normal">
+                      <code className="font-mono text-xs break-all whitespace-normal">
+                        {l.after ? JSON.stringify(l.after).slice(0, 120) : "-"}
+                      </code>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
-    </>
+    </Page>
   );
 }

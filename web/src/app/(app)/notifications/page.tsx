@@ -1,8 +1,13 @@
-import Link from "next/link";
 import { NOTIFICATION_LABEL } from "@kosttertib/shared";
 import { api } from "@/lib/session";
-import { Badge, Empty, ErrorBanner } from "@/lib/ui";
 import { markAllRead, markRead, setPreference } from "./actions";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState, ErrorNotice, StatusBadge } from "@/components/app/feedback";
+import { Field } from "@/components/app/field";
+import { Page, PageHeader } from "@/components/app/page-header";
 
 const CHANNELS = [
   ["inApp", "Di aplikasi"],
@@ -20,59 +25,83 @@ export default async function NotificationsPage({
   const { items, unread } = await trpc.notifications.list();
   const preferences = await trpc.notifications.preferences();
   return (
-    <>
-      <h1>Notifikasi</h1>
-      <ErrorBanner message={e} />
-      {unread > 0 && (
-        <form action={markAllRead}>
-          <button type="submit" className="secondary">
-            Tandai semua terbaca ({unread})
-          </button>
-        </form>
-      )}
+    <Page>
+      <PageHeader
+        title="Notifikasi"
+        description="Pembayaran, tiket, dan pengumuman yang menyangkut Anda."
+        actions={
+          unread > 0 && (
+            <form action={markAllRead}>
+              <Button variant="outline" type="submit">
+                Tandai semua terbaca ({unread})
+              </Button>
+            </form>
+          )
+        }
+      />
+      <ErrorNotice message={e} />
       {items.length === 0 ? (
-        <Empty>Belum ada notifikasi.</Empty>
+        <EmptyState>Belum ada notifikasi.</EmptyState>
       ) : (
         items.map((n) => (
-          <div key={n.id} className="card">
-            {!n.readAt && <Badge tone="warn">Baru</Badge>}
-            <h2>{n.title}</h2>
-            <p>{n.body}</p>
-            <p className="muted">
-              {n.createdAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}
-            </p>
-            <div className="row-actions">
-              <Link href={n.link}>Buka</Link>
-              {!n.readAt && (
-                <form action={markRead}>
-                  <input type="hidden" name="id" value={n.id} />
-                  <button type="submit" className="secondary">
-                    Tandai terbaca
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
+          <Card key={n.id}>
+            <CardHeader>
+              <CardTitle className="flex flex-wrap items-center gap-2">
+                {n.title}
+                {!n.readAt && <StatusBadge tone="warn">Baru</StatusBadge>}
+              </CardTitle>
+              <CardDescription>
+                {n.createdAt.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <p className="m-0 text-sm">{n.body}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild size="sm">
+                  <Link href={n.link}>Buka</Link>
+                </Button>
+                {!n.readAt && (
+                  <form action={markRead}>
+                    <input type="hidden" name="id" value={n.id} />
+                    <Button variant="outline" size="sm" type="submit">
+                      Tandai terbaca
+                    </Button>
+                  </form>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         ))
       )}
-      <h2>Preferensi</h2>
-      <p className="muted">
-        Push dan email hanya terkirim bila layanannya sudah diaktifkan oleh pengelola sistem.
-      </p>
-      {preferences.map((p) => (
-        <form key={p.type} action={setPreference} className="row-actions">
-          <input type="hidden" name="type" value={p.type} />
-          <strong>{NOTIFICATION_LABEL[p.type]}</strong>
-          {CHANNELS.map(([key, label]) => (
-            <label key={key}>
-              <input type="checkbox" name={key} defaultChecked={p[key]} /> {label}
-            </label>
+      <Card>
+        <CardHeader>
+          <CardTitle>Preferensi</CardTitle>
+          <CardDescription>
+            Push dan email hanya terkirim bila layanannya sudah diaktifkan oleh pengelola sistem.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="divide-y">
+          {preferences.map((p) => (
+            <form
+              key={p.type}
+              action={setPreference}
+              className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0"
+            >
+              <input type="hidden" name="type" value={p.type} />
+              <strong className="min-w-40 text-sm">{NOTIFICATION_LABEL[p.type]}</strong>
+              {CHANNELS.map(([key, label]) => (
+                <Field key={key} className="flex items-center gap-2 font-normal">
+                  <Checkbox name={key} defaultChecked={p[key]} />
+                  {label}
+                </Field>
+              ))}
+              <Button variant="outline" size="sm" type="submit" className="ml-auto">
+                Simpan
+              </Button>
+            </form>
           ))}
-          <button type="submit" className="secondary">
-            Simpan
-          </button>
-        </form>
-      ))}
-    </>
+        </CardContent>
+      </Card>
+    </Page>
   );
 }
